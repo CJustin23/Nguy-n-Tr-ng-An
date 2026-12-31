@@ -112,8 +112,8 @@ export async function settleCashierBill(input: {
       include: { items: true, table: true, reservation: true },
     });
     if (!order) throw new Error("Không tìm thấy hóa đơn.");
-    if (order.status === "COMPLETED" || order.status === "CANCELLED") {
-      throw new Error("Hóa đơn đã thanh toán hoặc đã hủy.");
+    if (order.status === "COMPLETED" || order.status === "CANCELLED" || order.billStatus === "REFUNDED") {
+      throw new Error("Hóa đơn đã thanh toán, đã hủy hoặc đã hoàn tiền.");
     }
     if (order.status !== "SERVED" && !input.allowUnservedPayosSettlement) {
       throw new Error("Đơn hàng chưa nấu xong / chưa ra món (SERVED), chưa thể thanh toán.");
@@ -184,18 +184,27 @@ export async function settleCashierBill(input: {
       return { order: pendingBill, settled: false };
     }
 
+    const wasAlreadyPaid = order.billStatus === "PAID";
+    const amountDue = wasAlreadyPaid ? Math.max(0, finalAmount - order.paidAmount) : finalAmount;
+    const effectiveMethod =
+      wasAlreadyPaid && amountDue === 0 ? order.paymentMethod || "QR" : input.paymentMethod;
+
     const settledOrder = await tx.order.update({
       where: { id: order.id },
       data: {
         status: "COMPLETED",
         billStatus: "PAID",
+        paidAmount: Math.max(order.paidAmount, finalAmount),
         vatAmount,
         serviceFee,
         manualDiscount: discount,
         depositDeducted: deposit,
         totalAmount: finalAmount,
-        paymentMethod: input.paymentMethod,
-        paymentRefNote: (input.paymentRefNote ?? "").trim(),
+        paymentMethod: effectiveMethod,
+        paymentRefNote:
+          wasAlreadyPaid && amountDue === 0
+            ? order.paymentRefNote
+            : (input.paymentRefNote ?? "").trim(),
         completedAt: new Date(),
       },
       include: { items: true, table: true },
@@ -228,12 +237,12 @@ export async function settleCashierBill(input: {
       where: { branchCode: settledOrder.branchCode, status: "OPEN" },
       orderBy: { openedAt: "desc" },
     });
-    if (openShift) {
+    if (openShift && amountDue > 0) {
       const nextCash =
-        openShift.totalCashSales + (input.paymentMethod === "CASH" ? finalAmount : 0);
+        openShift.totalCashSales + (effectiveMethod === "CASH" ? amountDue : 0);
       const nextCard =
-        openShift.totalCardSales + (input.paymentMethod === "CARD" ? finalAmount : 0);
-      const nextQr = openShift.totalQrSales + (input.paymentMethod === "QR" ? finalAmount : 0);
+        openShift.totalCardSales + (effectiveMethod === "CARD" ? amountDue : 0);
+      const nextQr = openShift.totalQrSales + (effectiveMethod === "QR" ? amountDue : 0);
       await tx.cashierShift.update({
         where: { id: openShift.id },
         data: {
@@ -241,7 +250,7 @@ export async function settleCashierBill(input: {
           totalCardSales: nextCard,
           totalQrSales: nextQr,
           expectedCash: openShift.openingCash + nextCash - openShift.totalRefunds,
-          orderCount: { increment: 1 },
+          ...(wasAlreadyPaid ? {} : { orderCount: { increment: 1 } }),
         },
       });
     }

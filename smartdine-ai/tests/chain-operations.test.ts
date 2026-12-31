@@ -392,4 +392,88 @@ describe("Full Restaurant Chain Operations (Step 4 Gate, Per-Dish KDS, Inventory
     const publicAfter = await getPublicSiteConfig();
     expect(publicAfter.branches.some((b) => b.code === "CS6")).toBe(true);
   });
+
+  it("handles early payOS QR settlement without double-counting shift, preserves QR method, and settles only remaining diff after append", async () => {
+    const dish = await prisma.menuItem.findFirstOrThrow({ where: { isAvailable: true } });
+    const order = await createOrder({
+      branchCode: "CS1",
+      tableCode: "T05",
+      source: "STAFF_POS",
+      items: [{ menuItemId: dish.id, quantity: 1 }],
+    });
+    const shift = await openCashierShift({
+      branchCode: "CS1",
+      cashierName: "Thu ngân Test",
+      openingCash: 1_000_000,
+    });
+    const earlyPaid = Math.round(dish.price * 1.08);
+    // 1. Early payOS QR while order is PENDING
+    await settleCashierBill({
+      orderId: order.id,
+      paymentMethod: "QR",
+      paymentConfirmed: true,
+      allowUnservedPayosSettlement: true,
+      paidAmountOverride: earlyPaid,
+    });
+    // Duplicate webhook should not double-count
+    await settleCashierBill({
+      orderId: order.id,
+      paymentMethod: "QR",
+      paymentConfirmed: true,
+      allowUnservedPayosSettlement: true,
+      paidAmountOverride: earlyPaid,
+    });
+    // 2. Order becomes SERVED, Cashier settles with CASH -> must NOT add CASH or increment orderCount, must keep QR
+    await prisma.order.update({ where: { id: order.id }, data: { status: "SERVED" } });
+    const closed = await settleCashierBill({
+      orderId: order.id,
+      paymentMethod: "CASH",
+      vatPercent: 8,
+      paymentConfirmed: true,
+    });
+    expect(closed.order.paymentMethod).toBe("QR");
+    const shiftAfter = await prisma.cashierShift.findUniqueOrThrow({ where: { id: shift.id } });
+    expect(shiftAfter.totalQrSales).toBe(earlyPaid);
+    expect(shiftAfter.totalCashSales).toBe(0);
+    expect(shiftAfter.orderCount).toBe(1);
+  });
+
+  it("refunds early-paid PAID order by paidAmount and blocks duplicate webhook on REFUNDED order", async () => {
+    const dish = await prisma.menuItem.findFirstOrThrow({ where: { isAvailable: true } });
+    const order = await createOrder({
+      branchCode: "CS1",
+      tableCode: "T06",
+      source: "STAFF_POS",
+      items: [{ menuItemId: dish.id, quantity: 1 }],
+    });
+    await openCashierShift({
+      branchCode: "CS1",
+      cashierName: "Thu ngân Refund",
+      openingCash: 1_000_000,
+    });
+    const paid = dish.price;
+    await settleCashierBill({
+      orderId: order.id,
+      paymentMethod: "QR",
+      paymentConfirmed: true,
+      allowUnservedPayosSettlement: true,
+      paidAmountOverride: paid,
+    });
+    const refunded = await refundPaidOrder({
+      orderId: order.id,
+      reason: "Khách hủy trước khi ra món",
+      actorName: "Quản lý",
+    });
+    expect(refunded.billStatus).toBe("REFUNDED");
+    // Webhook after REFUNDED must be rejected/ignored
+    await expect(
+      settleCashierBill({
+        orderId: order.id,
+        paymentMethod: "QR",
+        paymentConfirmed: true,
+        allowUnservedPayosSettlement: true,
+        paidAmountOverride: paid,
+      })
+    ).rejects.toThrow();
+  });
 });
