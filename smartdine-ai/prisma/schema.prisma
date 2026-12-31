@@ -135,6 +135,7 @@ model Order {
   reservationId    Int?         @map("reservation_id")
   status           String       @default("PENDING") // PENDING | PREPARING | SERVED | COMPLETED | CANCELLED
   billStatus       String       @default("OPEN") @map("bill_status") // OPEN | WAITING_PAYMENT | PAID | REFUNDED
+  paidAmount       Int          @default(0) @map("paid_amount")
   confirmedByStaff Boolean      @default(true) @map("confirmed_by_staff")
   totalAmount      Int          @map("total_amount") // DB-calculated VND total
   vatAmount        Int          @default(0) @map("vat_amount")

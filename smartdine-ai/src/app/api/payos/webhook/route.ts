@@ -45,6 +45,7 @@ export async function POST(request: NextRequest) {
           paymentConfirmed: true,
           paymentRefNote: `payOS Webhook #${orderCode}`,
           allowUnservedPayosSettlement: true,
+          paidAmountOverride: paidAmount,
         });
       }
     }

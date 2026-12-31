@@ -20,6 +20,7 @@ export async function GET(request: NextRequest) {
         paymentConfirmed: true,
         paymentRefNote: `payOS #${orderCode}`,
         allowUnservedPayosSettlement: true,
+        paidAmountOverride: statusData.amountPaid,
       });
       return NextResponse.json({ status: "PAID", settled: true, result: settled });
     }

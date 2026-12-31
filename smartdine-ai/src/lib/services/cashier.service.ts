@@ -104,6 +104,7 @@ export async function settleCashierBill(input: {
   paymentConfirmed?: boolean;
   paymentRefNote?: string;
   allowUnservedPayosSettlement?: boolean;
+  paidAmountOverride?: number;
 }) {
   return prisma.$transaction(async (tx) => {
     const order = await tx.order.findUnique({
@@ -121,10 +122,12 @@ export async function settleCashierBill(input: {
       if (order.billStatus === "PAID") {
         return { order, settled: false, alreadyPaid: true };
       }
+      const paid = Math.max(0, Number(input.paidAmountOverride ?? 0));
       const updated = await tx.order.update({
         where: { id: order.id },
         data: {
           billStatus: "PAID",
+          paidAmount: paid,
           paymentMethod: "QR",
           paymentRefNote: input.paymentRefNote ?? "payOS PAID (early)",
         },
@@ -133,11 +136,11 @@ export async function settleCashierBill(input: {
       const openShift = await tx.cashierShift.findFirst({
         where: { branchCode: order.branchCode, status: "OPEN" },
       });
-      if (openShift) {
+      if (openShift && paid > 0) {
         await tx.cashierShift.update({
           where: { id: openShift.id },
           data: {
-            totalQrSales: { increment: order.totalAmount },
+            totalQrSales: { increment: paid },
             orderCount: { increment: 1 },
           },
         });
@@ -254,7 +257,7 @@ export async function refundPaidOrder(input: {
 }) {
   return prisma.$transaction(async (tx) => {
     const order = await tx.order.findUnique({ where: { id: input.orderId } });
-    if (!order || order.status !== "COMPLETED" || order.billStatus === "REFUNDED") {
+    if (!order || (order.status !== "COMPLETED" && order.billStatus !== "PAID") || order.billStatus === "REFUNDED") {
       throw new Error("Chỉ hoàn tiền cho hóa đơn đã thanh toán và chưa hoàn.");
     }
     const refunded = await tx.order.update({
