@@ -284,7 +284,8 @@ export async function refundPaidOrder(input: {
       orderBy: { openedAt: "desc" },
     });
     if (openShift) {
-      const nextRefunds = openShift.totalRefunds + order.totalAmount;
+      const refundAmount = order.paidAmount > 0 ? order.paidAmount : order.totalAmount;
+      const nextRefunds = openShift.totalRefunds + refundAmount;
       await tx.cashierShift.update({
         where: { id: openShift.id },
         data: {

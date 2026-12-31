@@ -446,7 +446,7 @@ describe("Full Restaurant Chain Operations (Step 4 Gate, Per-Dish KDS, Inventory
       source: "STAFF_POS",
       items: [{ menuItemId: dish.id, quantity: 1 }],
     });
-    await openCashierShift({
+    const shiftRefund = await openCashierShift({
       branchCode: "CS1",
       cashierName: "Thu ngân Refund",
       openingCash: 1_000_000,
@@ -465,6 +465,10 @@ describe("Full Restaurant Chain Operations (Step 4 Gate, Per-Dish KDS, Inventory
       actorName: "Quản lý",
     });
     expect(refunded.billStatus).toBe("REFUNDED");
+    const shiftAfterRefund = await prisma.cashierShift.findUniqueOrThrow({
+      where: { id: shiftRefund.id },
+    });
+    expect(shiftAfterRefund.totalRefunds).toBe(paid);
     // Webhook after REFUNDED must be rejected/ignored
     await expect(
       settleCashierBill({

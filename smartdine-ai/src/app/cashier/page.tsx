@@ -54,6 +54,7 @@ interface BillOrderDto {
   paymentRefNote: string;
   table?: { tableCode: string } | null;
   reservation?: { bookingCode: string; customerName: string; depositAmount: number } | null;
+  paidAmount?: number;
   items: {
     id: number;
     itemNameSnapshot: string;
@@ -699,6 +700,14 @@ export default function CashierPosPage() {
                     <span>TỔNG THANH TOÁN</span>
                     <span className="text-foodgo-red tabular-nums">{formatVnd(finalPayable)}</span>
                   </div>
+                  {selectedBill.billStatus === "PAID" && (
+                    <div className="pt-1.5 flex justify-between text-xs font-extrabold text-[#059669]">
+                      <span>✅ Đã trả QR: {formatVnd(selectedBill.paidAmount ?? 0)}</span>
+                      <span>
+                        Còn thiếu: {formatVnd(Math.max(0, finalPayable - (selectedBill.paidAmount ?? 0)))}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Payment Method & Actions */}
@@ -790,7 +799,14 @@ export default function CashierPosPage() {
                       onClick={() => handleSettle(true)}
                       className="flex-1 h-12 rounded-2xl bg-[#059669] hover:bg-[#047857] text-pure-white text-sm font-black"
                     >
-                      Thu {formatVnd(finalPayable)} &amp; Xuất hóa đơn
+                      {selectedBill.billStatus === "PAID" &&
+                      Math.max(0, finalPayable - (selectedBill.paidAmount ?? 0)) === 0
+                        ? "Đóng đơn (Đã trả đủ QR)"
+                        : `Thu ${formatVnd(
+                            selectedBill.billStatus === "PAID"
+                              ? Math.max(0, finalPayable - (selectedBill.paidAmount ?? 0))
+                              : finalPayable
+                          )} & Xuất hóa đơn`}
                     </button>
                     {payMethod === "QR" && (
                       <button
