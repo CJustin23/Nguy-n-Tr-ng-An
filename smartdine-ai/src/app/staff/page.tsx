@@ -963,7 +963,7 @@ export default function StaffMobileAppPage() {
               )}
 
               <h2 className="text-sm font-black text-[#0F172A] flex items-center gap-1.5">
-                <ChefHat className="w-4 h-4 text-[#2563EB]" /> Món Bếp báo XONG — Bưng ra &amp; Thu tiền ({readyOrders.length})
+                <ChefHat className="w-4 h-4 text-[#2563EB]" /> Món Bếp báo XONG — Mang ra bàn ({readyOrders.length})
               </h2>
 
               {readyOrders.length === 0 ? (
@@ -1715,7 +1715,7 @@ export default function StaffMobileAppPage() {
                       >
                         ← Quay lại
                       </button>
-                      <span className="font-black text-[#0F172A]">Phiếu tạm tính &amp; Thu tiền</span>
+                      <span className="font-black text-[#0F172A]">Phiếu tạm tính</span>
                     </div>
 
                     <div className="rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] p-4 space-y-2">
@@ -1742,50 +1742,9 @@ export default function StaffMobileAppPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2">
-                      {(
-                        [
-                          { k: "CASH", l: "Tiền mặt", icon: Wallet },
-                          { k: "QR", l: "Chuyển QR", icon: QrCode },
-                          { k: "CARD", l: "Quẹt thẻ", icon: CreditCard },
-                        ] as const
-                      ).map((pm) => {
-                        const Icon = pm.icon;
-                        const active = paymentMethod === pm.k;
-                        return (
-                          <button
-                            key={pm.k}
-                            type="button"
-                            onClick={() => setPaymentMethod(pm.k)}
-                            className={`h-11 rounded-xl border font-extrabold inline-flex items-center justify-center gap-1.5 ${
-                              active
-                                ? "bg-[#0F172A] text-pure-white border-[#0F172A]"
-                                : "bg-pure-white text-[#334155] border-[#CBD5E1]"
-                            }`}
-                          >
-                            <Icon className="w-4 h-4" />
-                            <span>{pm.l}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {activeOrderOnSelected.status !== "SERVED" && (
-                      <p className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] p-2.5 text-[11px] font-bold text-[#92400E]">
-                        Lưu ý: Bếp chưa bấm &ldquo;Xong&rdquo; cho đơn này. Nếu bạn là Quản lý có thể chốt ngay; nếu là Phục vụ vui lòng chờ Bếp báo ra món xong.
-                      </p>
-                    )}
-
-                    <button
-                      type="button"
-                      disabled={busyAction}
-                      onClick={() => handleCheckoutOrder(activeOrderOnSelected.id, paymentMethod)}
-                      className="w-full h-12 rounded-2xl bg-[#059669] text-pure-white text-sm font-extrabold"
-                    >
-                      {busyAction
-                        ? "Đang chốt hóa đơn..."
-                        : `Xác nhận đã thu ${formatVnd(activeOrderOnSelected.totalAmount)} → Chờ dọn`}
-                    </button>
+                    <p className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3 text-xs font-bold text-[#475569] text-center">
+                      Thu ngân thực hiện thu tiền &amp; xuất hóa đơn tại quầy Thu ngân (/cashier).
+                    </p>
                   </div>
                 )}
               </div>

@@ -478,7 +478,7 @@ export async function checkInReservation(bookingCode: string, customerPhone: str
   if (!rec) {
     throw new ValidationError("Không tìm thấy lịch đặt bàn khớp mã xác nhận và số điện thoại.");
   }
-  if (rec.status === "CANCELLED" || rec.status === "NO_SHOW") {
+  if (rec.status === "CANCELLED" || rec.status === "NO_SHOW" || rec.status === "COMPLETED") {
     throw new ValidationError("Lịch đặt bàn này đã bị hủy, không thể check-in.");
   }
   if (rec.status === "CHECKED_IN") {

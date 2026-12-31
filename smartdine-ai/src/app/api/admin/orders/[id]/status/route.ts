@@ -22,13 +22,10 @@ export async function PATCH(
     if (!parsed.success) {
       return NextResponse.json({ error: "Trạng thái đơn không hợp lệ" }, { status: 400 });
     }
-    if (
-      parsed.data.status === "COMPLETED" &&
-      !["CASHIER", "MANAGER", "ADMIN"].includes(session.role)
-    ) {
+    if (parsed.data.status === "COMPLETED") {
       return NextResponse.json(
-        { error: "Chỉ Thu ngân hoặc Quản lý mới được chốt thanh toán đơn hàng." },
-        { status: 403 }
+        { error: "Mọi thanh toán phải thực hiện qua quầy Thu ngân (/api/cashier/checkout)." },
+        { status: 400 }
       );
     }
     const order = await updateOrderStatus(

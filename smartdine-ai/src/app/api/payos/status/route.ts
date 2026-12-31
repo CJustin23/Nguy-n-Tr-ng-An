@@ -19,6 +19,7 @@ export async function GET(request: NextRequest) {
         paymentMethod: "QR",
         paymentConfirmed: true,
         paymentRefNote: `payOS #${orderCode}`,
+        allowUnservedPayosSettlement: true,
       });
       return NextResponse.json({ status: "PAID", settled: true, result: settled });
     }

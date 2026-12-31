@@ -44,6 +44,7 @@ export async function POST(request: NextRequest) {
           paymentMethod: "QR",
           paymentConfirmed: true,
           paymentRefNote: `payOS Webhook #${orderCode}`,
+          allowUnservedPayosSettlement: true,
         });
       }
     }

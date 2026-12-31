@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { AuthError, requireSessionRole } from "@/lib/auth";
+import { prisma } from "@/lib/db";
 import { createPayosPaymentLink, isPayosConfigured, recordPayosExpectedAmount } from "@/lib/services/payos.service";
 
 const createSchema = z.object({
@@ -27,6 +28,17 @@ export async function POST(request: NextRequest) {
     const parsed = createSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: "Dữ liệu tạo mã payOS không hợp lệ." }, { status: 400 });
+    }
+
+    const order = await prisma.order.findUnique({ where: { id: parsed.data.orderId } });
+    if (!order) {
+      return NextResponse.json({ error: "Không tìm thấy hóa đơn." }, { status: 404 });
+    }
+    if (order.status !== "SERVED") {
+      return NextResponse.json(
+        { error: "Đơn hàng chưa nấu xong / chưa ra món (SERVED), chưa thể tạo mã QR payOS." },
+        { status: 400 }
+      );
     }
 
     const origin = request.nextUrl.origin;

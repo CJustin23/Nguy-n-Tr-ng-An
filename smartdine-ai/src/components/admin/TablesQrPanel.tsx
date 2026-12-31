@@ -38,7 +38,7 @@ export function TablesQrPanel() {
         ? prev
         : list.find((t) => t.tableCode === "T05")?.id ?? list[0]?.id ?? null
     );
-  }, []);
+  }, [branchCode]);
 
   useEffect(() => {
     loadTables();

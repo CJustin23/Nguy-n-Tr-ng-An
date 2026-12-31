@@ -50,6 +50,7 @@ describe("Task 5 — Auth (JWT/Bcrypt/Lockout), RBAC, Rate Limit & Admin Ops (F0
       email: chef.email,
       role: chef.role,
       fullName: chef.fullName,
+      branchCode: "CS1",
     });
     const chefPayload = await verifySessionToken(chefToken);
     expect(chefPayload?.role).toBe("CHEF");
@@ -62,6 +63,7 @@ describe("Task 5 — Auth (JWT/Bcrypt/Lockout), RBAC, Rate Limit & Admin Ops (F0
       email: staff.email,
       role: staff.role,
       fullName: staff.fullName,
+      branchCode: "CS1",
     });
     const staffPayload = await verifySessionToken(staffToken);
     expect(staffPayload?.role).toBe("STAFF");

@@ -34,6 +34,7 @@ async function actAs(email: string | null) {
     email: user.email,
     role: user.role as UserRole,
     fullName: user.fullName,
+    branchCode: "CS1",
   });
   return user;
 }

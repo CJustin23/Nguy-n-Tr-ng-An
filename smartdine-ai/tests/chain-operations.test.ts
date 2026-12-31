@@ -238,6 +238,8 @@ describe("Full Restaurant Chain Operations (Step 4 Gate, Per-Dish KDS, Inventory
       items: [{ menuItemId: dish.id, quantity: 3 }],
     });
     const subtotal = dish.price * 3;
+    await prisma.order.update({ where: { id: order.id }, data: { status: "PREPARING" } });
+    await prisma.order.update({ where: { id: order.id }, data: { status: "SERVED" } });
 
     // 1. Open shift
     const shift = await openCashierShift({

@@ -103,6 +103,7 @@ export async function settleCashierBill(input: {
   depositDeducted?: number;
   paymentConfirmed?: boolean;
   paymentRefNote?: string;
+  allowUnservedPayosSettlement?: boolean;
 }) {
   return prisma.$transaction(async (tx) => {
     const order = await tx.order.findUnique({
@@ -112,6 +113,36 @@ export async function settleCashierBill(input: {
     if (!order) throw new Error("Không tìm thấy hóa đơn.");
     if (order.status === "COMPLETED" || order.status === "CANCELLED") {
       throw new Error("Hóa đơn đã thanh toán hoặc đã hủy.");
+    }
+    if (order.status !== "SERVED" && !input.allowUnservedPayosSettlement) {
+      throw new Error("Đơn hàng chưa nấu xong / chưa ra món (SERVED), chưa thể thanh toán.");
+    }
+    if (order.status !== "SERVED" && input.allowUnservedPayosSettlement) {
+      if (order.billStatus === "PAID") {
+        return { order, settled: false, alreadyPaid: true };
+      }
+      const updated = await tx.order.update({
+        where: { id: order.id },
+        data: {
+          billStatus: "PAID",
+          paymentMethod: "QR",
+          paymentRefNote: input.paymentRefNote ?? "payOS PAID (early)",
+        },
+        include: { items: true, table: true, reservation: true },
+      });
+      const openShift = await tx.cashierShift.findFirst({
+        where: { branchCode: order.branchCode, status: "OPEN" },
+      });
+      if (openShift) {
+        await tx.cashierShift.update({
+          where: { id: openShift.id },
+          data: {
+            totalQrSales: { increment: order.totalAmount },
+            orderCount: { increment: 1 },
+          },
+        });
+      }
+      return { order: updated, settled: false, paidEarly: true };
     }
 
     const activeSubtotal = order.items
