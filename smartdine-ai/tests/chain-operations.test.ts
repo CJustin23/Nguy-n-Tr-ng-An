@@ -546,4 +546,138 @@ describe("Full Restaurant Chain Operations (Step 4 Gate, Per-Dish KDS, Inventory
     expect(finalShift.totalCashSales).toBe(dish2.price);
     expect(finalShift.orderCount).toBe(1);
   });
+
+  it("payOS VAT 8% on 130k order: saves expectedAmount 140400, settles 140400 into order & shift, blocks duplicate, and settles diff by QR", async () => {
+    const { computePayosAmountDue, savePayosPaymentLink, processPayosPaidTransaction } =
+      await import("@/lib/services/payos.service");
+    const dish = await prisma.menuItem.findFirstOrThrow({ where: { isAvailable: true } });
+    const order = await createOrder({
+      branchCode: "CS1",
+      tableCode: "T06",
+      source: "STAFF_POS",
+      items: [{ menuItemId: dish.id, quantity: 1 }],
+    });
+    // Force unitPriceSnapshot to 130_000 for exact 130,000 + 8% VAT = 140,400 test
+    await prisma.orderItem.updateMany({
+      where: { orderId: order.id },
+      data: { unitPriceSnapshot: 130_000, itemStatus: "SERVED" },
+    });
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { status: "SERVED", totalAmount: 130_000 },
+    });
+
+    const shift = await openCashierShift({
+      branchCode: "CS1",
+      cashierName: "Thu ngân payOS VAT",
+      openingCash: 1_000_000,
+    });
+
+    const { amountDue } = await computePayosAmountDue({
+      orderId: order.id,
+      vatPercent: 8,
+      serviceFeePercent: 0,
+      discountAmount: 0,
+    });
+    expect(amountDue).toBe(140_400);
+
+    const orderCode1 = Number(`${order.id}111111`);
+    await savePayosPaymentLink({
+      orderCode: orderCode1,
+      orderId: order.id,
+      expectedAmount: amountDue,
+      vatPercent: 8,
+      serviceFeePercent: 0,
+      discountAmount: 0,
+    });
+
+    const first = await processPayosPaidTransaction({
+      orderId: order.id,
+      orderCode: orderCode1,
+      paidAmount: 140_400,
+      sourceLabel: "payOS Webhook",
+    });
+    expect(first.skipped).toBe(false);
+
+    const updatedOrder = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(updatedOrder.totalAmount).toBe(140_400);
+    expect(updatedOrder.paidAmount).toBe(140_400);
+
+    const shiftAfterFirst = await prisma.cashierShift.findUniqueOrThrow({ where: { id: shift.id } });
+    expect(shiftAfterFirst.totalQrSales).toBe(140_400);
+
+    // Duplicate webhook call with same orderCode must be skipped
+    const dup = await processPayosPaidTransaction({
+      orderId: order.id,
+      orderCode: orderCode1,
+      paidAmount: 140_400,
+      sourceLabel: "payOS Webhook",
+    });
+    expect(dup.skipped).toBe(true);
+    const shiftAfterDup = await prisma.cashierShift.findUniqueOrThrow({ where: { id: shift.id } });
+    expect(shiftAfterDup.totalQrSales).toBe(140_400);
+
+    // Append another 50,000 item (with 0% VAT) -> pay remaining difference by QR
+    const order2 = await createOrder({
+      branchCode: "CS1",
+      tableCode: "T06",
+      source: "STAFF_POS",
+      items: [{ menuItemId: dish.id, quantity: 1 }],
+    });
+    await prisma.orderItem.updateMany({
+      where: { orderId: order2.id },
+      data: { unitPriceSnapshot: 100_000, itemStatus: "PREPARING" },
+    });
+    const codeEarly = Number(`${order2.id}222222`);
+    await savePayosPaymentLink({
+      orderCode: codeEarly,
+      orderId: order2.id,
+      expectedAmount: 100_000,
+      vatPercent: 0,
+      serviceFeePercent: 0,
+      discountAmount: 0,
+    });
+    await processPayosPaidTransaction({
+      orderId: order2.id,
+      orderCode: codeEarly,
+      paidAmount: 100_000,
+      sourceLabel: "payOS Webhook",
+    });
+    // Append 50,000 item and mark SERVED
+    await prisma.orderItem.create({
+      data: {
+        orderId: order2.id,
+        menuItemId: dish.id,
+        itemNameSnapshot: dish.name,
+        unitPriceSnapshot: 50_000,
+        quantity: 1,
+        itemStatus: "SERVED",
+      },
+    });
+    await prisma.order.update({ where: { id: order2.id }, data: { status: "SERVED" } });
+    const diffCalc = await computePayosAmountDue({
+      orderId: order2.id,
+      vatPercent: 0,
+      serviceFeePercent: 0,
+      discountAmount: 0,
+    });
+    expect(diffCalc.amountDue).toBe(50_000);
+    const codeDiff = Number(`${order2.id}333333`);
+    await savePayosPaymentLink({
+      orderCode: codeDiff,
+      orderId: order2.id,
+      expectedAmount: diffCalc.amountDue,
+      vatPercent: 0,
+      serviceFeePercent: 0,
+      discountAmount: 0,
+    });
+    await processPayosPaidTransaction({
+      orderId: order2.id,
+      orderCode: codeDiff,
+      paidAmount: 50_000,
+      sourceLabel: "payOS Webhook",
+    });
+    const shiftFinal = await prisma.cashierShift.findUniqueOrThrow({ where: { id: shift.id } });
+    expect(shiftFinal.totalQrSales).toBe(140_400 + 100_000 + 50_000);
+  });
 });

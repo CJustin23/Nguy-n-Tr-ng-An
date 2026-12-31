@@ -1,14 +1,103 @@
 import crypto from "crypto";
+import { prisma } from "@/lib/db";
+import { settleCashierBill } from "@/lib/services/cashier.service";
 
 const PAYOS_BASE_URL = "https://api-merchant.payos.vn/v2";
-const payosExpectedAmounts = new Map<number, number>();
 
-export function recordPayosExpectedAmount(orderCode: number, amount: number) {
-  payosExpectedAmounts.set(orderCode, amount);
+export async function computePayosAmountDue(params: {
+  orderId: number;
+  vatPercent: number;
+  serviceFeePercent: number;
+  discountAmount: number;
+}): Promise<{ amountDue: number; orderStatus: string }> {
+  const order = await prisma.order.findUnique({
+    where: { id: params.orderId },
+    include: { items: true, reservation: true },
+  });
+  if (!order) {
+    throw new Error("Không tìm thấy hóa đơn.");
+  }
+  const subtotal = order.items
+    .filter((i) => i.itemStatus !== "CANCELLED")
+    .reduce((s, i) => s + i.unitPriceSnapshot * i.quantity, 0);
+  const vatAmount = Math.round((subtotal * params.vatPercent) / 100);
+  const serviceFee = Math.round((subtotal * params.serviceFeePercent) / 100);
+  const depositDeducted = order.reservation?.depositAmount ?? order.depositDeducted ?? 0;
+  const finalAmount = Math.max(
+    0,
+    subtotal + vatAmount + serviceFee - params.discountAmount - depositDeducted
+  );
+  const amountDue =
+    order.billStatus === "PAID" ? Math.max(0, finalAmount - order.paidAmount) : finalAmount;
+  return { amountDue, orderStatus: order.status };
 }
 
-export function getPayosExpectedAmount(orderCode: number): number | undefined {
-  return payosExpectedAmounts.get(orderCode);
+export async function savePayosPaymentLink(params: {
+  orderCode: number;
+  orderId: number;
+  expectedAmount: number;
+  vatPercent: number;
+  serviceFeePercent: number;
+  discountAmount: number;
+}) {
+  return prisma.payosPaymentLink.create({
+    data: {
+      orderCode: BigInt(params.orderCode),
+      orderId: params.orderId,
+      expectedAmount: params.expectedAmount,
+      vatPercent: params.vatPercent,
+      serviceFeePercent: params.serviceFeePercent,
+      discountAmount: params.discountAmount,
+      status: "PENDING",
+    },
+  });
+}
+
+export async function processPayosPaidTransaction(params: {
+  orderId: number;
+  orderCode: number;
+  paidAmount: number;
+  sourceLabel: string;
+}) {
+  const link = await prisma.payosPaymentLink.findUnique({
+    where: { orderCode: BigInt(params.orderCode) },
+  });
+  if (link && link.status === "PAID") {
+    return { skipped: true as const };
+  }
+
+  const order = await prisma.order.findUnique({ where: { id: params.orderId } });
+  if (!order || order.status === "COMPLETED" || order.billStatus === "REFUNDED") {
+    return { skipped: true as const };
+  }
+
+  const expectedAmount = link?.expectedAmount ?? order.totalAmount;
+  if (!Number.isFinite(params.paidAmount) || params.paidAmount < expectedAmount) {
+    throw new Error(
+      `Số tiền thanh toán (${params.paidAmount}) không đủ so với mã QR (${expectedAmount}).`
+    );
+  }
+
+  const result = await settleCashierBill({
+    orderId: params.orderId,
+    paymentMethod: "QR",
+    paymentConfirmed: true,
+    paymentRefNote: `${params.sourceLabel} #${params.orderCode}`,
+    allowUnservedPayosSettlement: true,
+    paidAmountOverride: params.paidAmount,
+    vatPercent: link?.vatPercent ?? 0,
+    serviceFeePercent: link?.serviceFeePercent ?? 0,
+    manualDiscount: link?.discountAmount ?? 0,
+  });
+
+  if (link) {
+    await prisma.payosPaymentLink.update({
+      where: { id: link.id },
+      data: { status: "PAID", paidAt: new Date() },
+    });
+  }
+
+  return { skipped: false as const, result };
 }
 
 function getPayosCredentials() {

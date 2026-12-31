@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
-import { settleCashierBill } from "@/lib/services/cashier.service";
-import { getPayosExpectedAmount, verifyPayosWebhookSignature } from "@/lib/services/payos.service";
+import { processPayosPaidTransaction, verifyPayosWebhookSignature } from "@/lib/services/payos.service";
 
 export async function POST(request: NextRequest) {
   try {
@@ -27,26 +25,16 @@ export async function POST(request: NextRequest) {
       const orderId = match ? Number(match[1]) : 0;
       const orderCode = Number(body.data.orderCode ?? 0);
       if (orderId > 0) {
-        const order = await prisma.order.findUnique({ where: { id: orderId } });
-        if (!order || order.status === "COMPLETED") {
+        const paidAmount = Number(body.data.amount ?? 0);
+        const outcome = await processPayosPaidTransaction({
+          orderId,
+          orderCode,
+          paidAmount,
+          sourceLabel: "payOS Webhook",
+        });
+        if (outcome.skipped) {
           return NextResponse.json({ ok: true, skipped: true });
         }
-        const paidAmount = Number(body.data.amount ?? 0);
-        const expectedAmount = getPayosExpectedAmount(orderCode) ?? order.totalAmount;
-        if (!Number.isFinite(paidAmount) || paidAmount < expectedAmount) {
-          return NextResponse.json(
-            { error: `Số tiền thanh toán (${paidAmount}) không đủ so với mã QR (${expectedAmount}).` },
-            { status: 400 }
-          );
-        }
-        await settleCashierBill({
-          orderId,
-          paymentMethod: "QR",
-          paymentConfirmed: true,
-          paymentRefNote: `payOS Webhook #${orderCode}`,
-          allowUnservedPayosSettlement: true,
-          paidAmountOverride: paidAmount,
-        });
       }
     }
 

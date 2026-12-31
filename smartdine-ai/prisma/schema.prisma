@@ -157,9 +157,27 @@ model Order {
   table       DiningTable? @relation(fields: [tableId], references: [id])
   reservation Reservation? @relation(fields: [reservationId], references: [id])
   items       OrderItem[]
+  payosLinks  PayosPaymentLink[]
 
   @@index([branchCode, status])
   @@map("orders")
+}
+
+model PayosPaymentLink {
+  id                Int       @id @default(autoincrement())
+  orderCode         BigInt    @unique @map("order_code")
+  orderId           Int       @map("order_id")
+  expectedAmount    Int       @map("expected_amount")
+  vatPercent        Float     @default(0) @map("vat_percent")
+  serviceFeePercent Float     @default(0) @map("service_fee_percent")
+  discountAmount    Int       @default(0) @map("discount_amount")
+  status            String    @default("PENDING") // PENDING | PAID | CANCELLED
+  paidAt            DateTime? @map("paid_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("payos_payment_links")
 }
 
 model OrderItem {

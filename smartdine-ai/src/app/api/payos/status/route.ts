@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AuthError, requireSessionRole } from "@/lib/auth";
-import { settleCashierBill } from "@/lib/services/cashier.service";
-import { getPayosPaymentStatus } from "@/lib/services/payos.service";
+import { getPayosPaymentStatus, processPayosPaidTransaction } from "@/lib/services/payos.service";
 
 export async function GET(request: NextRequest) {
   try {
@@ -14,15 +13,18 @@ export async function GET(request: NextRequest) {
 
     const statusData = await getPayosPaymentStatus(orderCode);
     if (statusData.status === "PAID") {
-      const settled = await settleCashierBill({
+      const outcome = await processPayosPaidTransaction({
         orderId,
-        paymentMethod: "QR",
-        paymentConfirmed: true,
-        paymentRefNote: `payOS #${orderCode}`,
-        allowUnservedPayosSettlement: true,
-        paidAmountOverride: statusData.amountPaid,
+        orderCode,
+        paidAmount: statusData.amountPaid,
+        sourceLabel: "payOS",
       });
-      return NextResponse.json({ status: "PAID", settled: true, result: settled });
+      return NextResponse.json({
+        status: "PAID",
+        settled: !outcome.skipped,
+        skipped: outcome.skipped,
+        result: outcome.skipped ? undefined : outcome.result,
+      });
     }
 
     return NextResponse.json({ status: statusData.status, settled: false });

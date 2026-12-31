@@ -1,12 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { AuthError, requireSessionRole } from "@/lib/auth";
-import { prisma } from "@/lib/db";
-import { createPayosPaymentLink, isPayosConfigured, recordPayosExpectedAmount } from "@/lib/services/payos.service";
+import {
+  computePayosAmountDue,
+  createPayosPaymentLink,
+  isPayosConfigured,
+  savePayosPaymentLink,
+} from "@/lib/services/payos.service";
 
 const createSchema = z.object({
   orderId: z.coerce.number().int().positive(),
-  amount: z.coerce.number().int().positive(),
+  vatPercent: z.coerce.number().min(0).max(100).default(0),
+  serviceFeePercent: z.coerce.number().min(0).max(100).default(0),
+  discountAmount: z.coerce.number().int().min(0).default(0),
   orderCodeLabel: z.string().min(1).max(40).optional(),
 });
 
@@ -30,15 +36,20 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Dữ liệu tạo mã payOS không hợp lệ." }, { status: 400 });
     }
 
-    const order = await prisma.order.findUnique({ where: { id: parsed.data.orderId } });
-    if (!order) {
-      return NextResponse.json({ error: "Không tìm thấy hóa đơn." }, { status: 404 });
-    }
-    if (order.status !== "SERVED") {
+    const { amountDue, orderStatus } = await computePayosAmountDue({
+      orderId: parsed.data.orderId,
+      vatPercent: parsed.data.vatPercent,
+      serviceFeePercent: parsed.data.serviceFeePercent,
+      discountAmount: parsed.data.discountAmount,
+    });
+    if (orderStatus !== "SERVED") {
       return NextResponse.json(
         { error: "Đơn hàng chưa nấu xong / chưa ra món (SERVED), chưa thể tạo mã QR payOS." },
         { status: 400 }
       );
+    }
+    if (amountDue <= 0) {
+      return NextResponse.json({ error: "Hóa đơn đã thanh toán đủ." }, { status: 400 });
     }
 
     const origin = request.nextUrl.origin;
@@ -48,16 +59,24 @@ export async function POST(request: NextRequest) {
 
     const data = await createPayosPaymentLink({
       orderCode: numericOrderCode,
-      amount: parsed.data.amount,
+      amount: amountDue,
       description,
       returnUrl: `${origin}/cashier?payos=success&orderId=${parsed.data.orderId}&orderCode=${numericOrderCode}`,
       cancelUrl: `${origin}/cashier?payos=cancel&orderId=${parsed.data.orderId}`,
     });
 
-    recordPayosExpectedAmount(numericOrderCode, parsed.data.amount);
+    await savePayosPaymentLink({
+      orderCode: numericOrderCode,
+      orderId: parsed.data.orderId,
+      expectedAmount: amountDue,
+      vatPercent: parsed.data.vatPercent,
+      serviceFeePercent: parsed.data.serviceFeePercent,
+      discountAmount: parsed.data.discountAmount,
+    });
     return NextResponse.json({
       payosConfigured: true,
       orderCode: numericOrderCode,
+      expectedAmount: amountDue,
       checkoutUrl: data.checkoutUrl,
       qrCode: data.qrCode,
       paymentLinkId: data.paymentLinkId,

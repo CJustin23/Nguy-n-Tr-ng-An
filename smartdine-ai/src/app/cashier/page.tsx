@@ -230,7 +230,9 @@ export default function CashierPosPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           orderId: selectedBill.id,
-          amount: amountDue,
+          vatPercent: vatPct,
+          serviceFeePercent: feePct,
+          discountAmount: manualDiscount,
           orderCodeLabel: selectedBill.orderCode,
         }),
       });
