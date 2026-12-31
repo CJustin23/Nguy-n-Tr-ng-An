@@ -221,17 +221,8 @@ export default function ReceptionTabletPage() {
     );
   }
 
-  const nowMs = Date.now();
-  const reservedTableIds = new Set(
-    reservations
-      .filter((r) => {
-        if (!["PENDING", "CONFIRMED"].includes(r.status)) return false;
-        const diffHours = (new Date(r.startTime).getTime() - nowMs) / (1000 * 60 * 60);
-        return diffHours >= -1 && diffHours <= 3;
-      })
-      .map((r) => r.table.id)
-  );
-  const freeTables = tables.filter((t) => t.status === "AVAILABLE" && !reservedTableIds.has(t.id));
+  const isTableFree = (t: TableDto) => t.status === "AVAILABLE" && t.reservations.length === 0;
+  const freeTables = tables.filter(isTableFree);
   const activeReservations = reservations.filter((r) =>
     ["PENDING", "CONFIRMED", "CHECKED_IN"].includes(r.status)
   );
@@ -324,9 +315,9 @@ export default function ReceptionTabletPage() {
                     ? "bg-[#F5F3FF] border-[#C4B5FD] text-[#5B21B6]"
                     : tb.status === "OCCUPIED"
                       ? "bg-[#FFF1F2] border-[#FDA4AF] text-foodgo-red"
-                      : tb.reservations.length > 0
-                        ? "bg-[#FFFBEB] border-[#FCD34D] text-[#92400E]"
-                        : "bg-[#ECFDF5] border-[#6EE7B7] text-[#065F46]";
+                      : isTableFree(tb)
+                        ? "bg-[#ECFDF5] border-[#6EE7B7] text-[#065F46]"
+                        : "bg-[#FFFBEB] border-[#FCD34D] text-[#92400E]";
                 return (
                   <button
                     key={tb.id}
@@ -341,9 +332,9 @@ export default function ReceptionTabletPage() {
                         ? "Chờ dọn"
                         : tb.status === "OCCUPIED"
                           ? "Đang dùng"
-                          : tb.reservations.length > 0
-                            ? "Đã giữ chỗ"
-                            : "Trống"}
+                          : isTableFree(tb)
+                            ? "Trống"
+                            : "Đã giữ chỗ"}
                     </p>
                   </button>
                 );
