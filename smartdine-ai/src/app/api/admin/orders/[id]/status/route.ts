@@ -22,6 +22,15 @@ export async function PATCH(
     if (!parsed.success) {
       return NextResponse.json({ error: "Trạng thái đơn không hợp lệ" }, { status: 400 });
     }
+    if (
+      parsed.data.status === "COMPLETED" &&
+      !["CASHIER", "MANAGER", "ADMIN"].includes(session.role)
+    ) {
+      return NextResponse.json(
+        { error: "Chỉ Thu ngân hoặc Quản lý mới được chốt thanh toán đơn hàng." },
+        { status: 403 }
+      );
+    }
     const order = await updateOrderStatus(
       Number(id),
       parsed.data.status,

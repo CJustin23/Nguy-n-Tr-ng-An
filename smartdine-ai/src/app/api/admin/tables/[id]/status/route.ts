@@ -13,7 +13,7 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireSessionRole(["RECEPTION", "STAFF", "CASHIER", "MANAGER", "ADMIN"]);
+    await requireSessionRole(["RECEPTION", "STAFF", "MANAGER", "ADMIN"]);
     const { id } = await context.params;
     const tableId = Number(id);
     if (!Number.isInteger(tableId) || tableId <= 0) {
