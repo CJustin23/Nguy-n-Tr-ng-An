@@ -233,6 +233,7 @@ export default function CashierPosPage() {
           vatPercent: vatPct,
           serviceFeePercent: feePct,
           discountAmount: manualDiscount,
+          depositDeducted,
           orderCodeLabel: selectedBill.orderCode,
         }),
       });

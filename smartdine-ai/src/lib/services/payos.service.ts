@@ -9,6 +9,7 @@ export async function computePayosAmountDue(params: {
   vatPercent: number;
   serviceFeePercent: number;
   discountAmount: number;
+  depositDeducted?: number;
 }): Promise<{ amountDue: number; orderStatus: string }> {
   const order = await prisma.order.findUnique({
     where: { id: params.orderId },
@@ -22,7 +23,7 @@ export async function computePayosAmountDue(params: {
     .reduce((s, i) => s + i.unitPriceSnapshot * i.quantity, 0);
   const vatAmount = Math.round((subtotal * params.vatPercent) / 100);
   const serviceFee = Math.round((subtotal * params.serviceFeePercent) / 100);
-  const depositDeducted = order.reservation?.depositAmount ?? order.depositDeducted ?? 0;
+  const depositDeducted = params.depositDeducted ?? order.reservation?.depositAmount ?? order.depositDeducted ?? 0;
   const finalAmount = Math.max(
     0,
     subtotal + vatAmount + serviceFee - params.discountAmount - depositDeducted
@@ -39,6 +40,7 @@ export async function savePayosPaymentLink(params: {
   vatPercent: number;
   serviceFeePercent: number;
   discountAmount: number;
+  depositDeducted?: number;
 }) {
   return prisma.payosPaymentLink.create({
     data: {
@@ -48,6 +50,7 @@ export async function savePayosPaymentLink(params: {
       vatPercent: params.vatPercent,
       serviceFeePercent: params.serviceFeePercent,
       discountAmount: params.discountAmount,
+      depositDeducted: params.depositDeducted ?? 0,
       status: "PENDING",
     },
   });
@@ -78,16 +81,27 @@ export async function processPayosPaidTransaction(params: {
     );
   }
 
+  const { amountDue: currentAmountDue } = await computePayosAmountDue({
+    orderId: params.orderId,
+    vatPercent: link?.vatPercent ?? 0,
+    serviceFeePercent: link?.serviceFeePercent ?? 0,
+    discountAmount: link?.discountAmount ?? 0,
+    depositDeducted: link?.depositDeducted ?? 0,
+  });
+  const isPartial = params.paidAmount < currentAmountDue;
+
   const result = await settleCashierBill({
     orderId: params.orderId,
     paymentMethod: "QR",
     paymentConfirmed: true,
     paymentRefNote: `${params.sourceLabel} #${params.orderCode}`,
     allowUnservedPayosSettlement: true,
+    partialPayosOnly: isPartial,
     paidAmountOverride: params.paidAmount,
     vatPercent: link?.vatPercent ?? 0,
     serviceFeePercent: link?.serviceFeePercent ?? 0,
     manualDiscount: link?.discountAmount ?? 0,
+    depositDeducted: link?.depositDeducted ?? 0,
   });
 
   if (link) {

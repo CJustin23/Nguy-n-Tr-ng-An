@@ -171,6 +171,7 @@ model PayosPaymentLink {
   vatPercent        Float     @default(0) @map("vat_percent")
   serviceFeePercent Float     @default(0) @map("service_fee_percent")
   discountAmount    Int       @default(0) @map("discount_amount")
+  depositDeducted   Int       @default(0) @map("deposit_deducted")
   status            String    @default("PENDING") // PENDING | PAID | CANCELLED
   paidAt            DateTime? @map("paid_at")
   createdAt         DateTime  @default(now()) @map("created_at")

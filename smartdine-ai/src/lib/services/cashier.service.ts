@@ -104,6 +104,7 @@ export async function settleCashierBill(input: {
   paymentConfirmed?: boolean;
   paymentRefNote?: string;
   allowUnservedPayosSettlement?: boolean;
+  partialPayosOnly?: boolean;
   paidAmountOverride?: number;
 }) {
   return prisma.$transaction(async (tx) => {
@@ -118,7 +119,7 @@ export async function settleCashierBill(input: {
     if (order.status !== "SERVED" && !input.allowUnservedPayosSettlement) {
       throw new Error("Đơn hàng chưa nấu xong / chưa ra món (SERVED), chưa thể thanh toán.");
     }
-    if (order.status !== "SERVED" && input.allowUnservedPayosSettlement) {
+    if ((order.status !== "SERVED" && input.allowUnservedPayosSettlement) || input.partialPayosOnly) {
       if (order.billStatus === "PAID") {
         return { order, settled: false, alreadyPaid: true };
       }

@@ -13,6 +13,7 @@ const createSchema = z.object({
   vatPercent: z.coerce.number().min(0).max(100).default(0),
   serviceFeePercent: z.coerce.number().min(0).max(100).default(0),
   discountAmount: z.coerce.number().int().min(0).default(0),
+  depositDeducted: z.coerce.number().int().min(0).default(0),
   orderCodeLabel: z.string().min(1).max(40).optional(),
 });
 
@@ -41,6 +42,7 @@ export async function POST(request: NextRequest) {
       vatPercent: parsed.data.vatPercent,
       serviceFeePercent: parsed.data.serviceFeePercent,
       discountAmount: parsed.data.discountAmount,
+      depositDeducted: parsed.data.depositDeducted,
     });
     if (orderStatus !== "SERVED") {
       return NextResponse.json(
@@ -72,6 +74,7 @@ export async function POST(request: NextRequest) {
       vatPercent: parsed.data.vatPercent,
       serviceFeePercent: parsed.data.serviceFeePercent,
       discountAmount: parsed.data.discountAmount,
+      depositDeducted: parsed.data.depositDeducted,
     });
     return NextResponse.json({
       payosConfigured: true,

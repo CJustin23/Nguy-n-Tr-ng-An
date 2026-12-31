@@ -680,4 +680,118 @@ describe("Full Restaurant Chain Operations (Step 4 Gate, Per-Dish KDS, Inventory
     const shiftFinal = await prisma.cashierShift.findUniqueOrThrow({ where: { id: shift.id } });
     expect(shiftFinal.totalQrSales).toBe(140_400 + 100_000 + 50_000);
   });
+
+  it("payOS partial payment when dish appended before webhook + depositDeducted saved and settled", async () => {
+    const { computePayosAmountDue, savePayosPaymentLink, processPayosPaidTransaction } =
+      await import("@/lib/services/payos.service");
+    const dish = await prisma.menuItem.findFirstOrThrow({ where: { isAvailable: true } });
+    const shift = await openCashierShift({
+      branchCode: "CS1",
+      cashierName: "Thu ngân Partial & Deposit",
+      openingCash: 1_000_000,
+    });
+
+    // Case 1: QR created for 100,000, then customer appends 50,000 dish (SERVED) before paying old QR
+    const order1 = await createOrder({
+      branchCode: "CS1",
+      tableCode: "T06",
+      source: "STAFF_POS",
+      items: [{ menuItemId: dish.id, quantity: 1 }],
+    });
+    await prisma.orderItem.updateMany({
+      where: { orderId: order1.id },
+      data: { unitPriceSnapshot: 100_000, itemStatus: "SERVED" },
+    });
+    await prisma.order.update({ where: { id: order1.id }, data: { status: "SERVED" } });
+
+    const code1 = Number(`${order1.id}444444`);
+    await savePayosPaymentLink({
+      orderCode: code1,
+      orderId: order1.id,
+      expectedAmount: 100_000,
+      vatPercent: 0,
+      serviceFeePercent: 0,
+      discountAmount: 0,
+      depositDeducted: 0,
+    });
+
+    // Appended dish arrives and is SERVED before webhook fires
+    await prisma.orderItem.create({
+      data: {
+        orderId: order1.id,
+        menuItemId: dish.id,
+        itemNameSnapshot: dish.name,
+        unitPriceSnapshot: 50_000,
+        quantity: 1,
+        itemStatus: "SERVED",
+      },
+    });
+
+    await processPayosPaidTransaction({
+      orderId: order1.id,
+      orderCode: code1,
+      paidAmount: 100_000,
+      sourceLabel: "payOS Webhook",
+    });
+
+    // Order must NOT be COMPLETED; only 100,000 recorded
+    const afterPartial = await prisma.order.findUniqueOrThrow({ where: { id: order1.id } });
+    expect(afterPartial.status).toBe("SERVED");
+    expect(afterPartial.billStatus).toBe("PAID");
+    expect(afterPartial.paidAmount).toBe(100_000);
+
+    // Next cash settlement collects only the remaining 50,000
+    await settleCashierBill({
+      orderId: order1.id,
+      paymentMethod: "CASH",
+      paymentConfirmed: true,
+      vatPercent: 0,
+      serviceFeePercent: 0,
+    });
+    const shiftAfter1 = await prisma.cashierShift.findUniqueOrThrow({ where: { id: shift.id } });
+    expect(shiftAfter1.totalQrSales).toBe(100_000);
+    expect(shiftAfter1.totalCashSales).toBe(50_000);
+
+    // Case 2: depositDeducted = 30,000 on 100,000 order -> QR expectedAmount = 70,000
+    const order2 = await createOrder({
+      branchCode: "CS1",
+      tableCode: "T06",
+      source: "STAFF_POS",
+      items: [{ menuItemId: dish.id, quantity: 1 }],
+    });
+    await prisma.orderItem.updateMany({
+      where: { orderId: order2.id },
+      data: { unitPriceSnapshot: 100_000, itemStatus: "SERVED" },
+    });
+    await prisma.order.update({ where: { id: order2.id }, data: { status: "SERVED" } });
+
+    const { amountDue } = await computePayosAmountDue({
+      orderId: order2.id,
+      vatPercent: 0,
+      serviceFeePercent: 0,
+      discountAmount: 0,
+      depositDeducted: 30_000,
+    });
+    expect(amountDue).toBe(70_000);
+
+    const code2 = Number(`${order2.id}555555`);
+    await savePayosPaymentLink({
+      orderCode: code2,
+      orderId: order2.id,
+      expectedAmount: amountDue,
+      vatPercent: 0,
+      serviceFeePercent: 0,
+      discountAmount: 0,
+      depositDeducted: 30_000,
+    });
+    await processPayosPaidTransaction({
+      orderId: order2.id,
+      orderCode: code2,
+      paidAmount: 70_000,
+      sourceLabel: "payOS Webhook",
+    });
+
+    const shiftAfter2 = await prisma.cashierShift.findUniqueOrThrow({ where: { id: shift.id } });
+    expect(shiftAfter2.totalQrSales).toBe(100_000 + 70_000);
+  });
 });
