@@ -154,6 +154,10 @@ export default function CashierPosPage() {
   const vatAmount = Math.round((activeSubtotal * vatPct) / 100);
   const serviceFee = Math.round((activeSubtotal * feePct) / 100);
   const finalPayable = Math.max(0, activeSubtotal + vatAmount + serviceFee - manualDiscount - depositDeducted);
+  const amountDue =
+    selectedBill?.billStatus === "PAID"
+      ? Math.max(0, finalPayable - (selectedBill.paidAmount ?? 0))
+      : finalPayable;
 
   const handleOpenShift = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -218,7 +222,7 @@ export default function CashierPosPage() {
 
 
   const handleCreatePayos = async () => {
-    if (!selectedBill) return;
+    if (!selectedBill || amountDue <= 0) return;
     setBusy(true);
     try {
       const res = await fetch("/api/payos/create-link", {
@@ -226,7 +230,7 @@ export default function CashierPosPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           orderId: selectedBill.id,
-          amount: Math.max(1000, finalPayable),
+          amount: amountDue,
           orderCodeLabel: selectedBill.orderCode,
         }),
       });
@@ -738,7 +742,7 @@ export default function CashierPosPage() {
                     })}
                   </div>
 
-                  {payMethod === "QR" && (
+                  {payMethod === "QR" && amountDue > 0 && (
                     <div className="rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF] p-4 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
@@ -799,16 +803,11 @@ export default function CashierPosPage() {
                       onClick={() => handleSettle(true)}
                       className="flex-1 h-12 rounded-2xl bg-[#059669] hover:bg-[#047857] text-pure-white text-sm font-black"
                     >
-                      {selectedBill.billStatus === "PAID" &&
-                      Math.max(0, finalPayable - (selectedBill.paidAmount ?? 0)) === 0
+                      {selectedBill.billStatus === "PAID" && amountDue === 0
                         ? "Đóng đơn (Đã trả đủ QR)"
-                        : `Thu ${formatVnd(
-                            selectedBill.billStatus === "PAID"
-                              ? Math.max(0, finalPayable - (selectedBill.paidAmount ?? 0))
-                              : finalPayable
-                          )} & Xuất hóa đơn`}
+                        : `Thu ${formatVnd(amountDue)} & Xuất hóa đơn`}
                     </button>
-                    {payMethod === "QR" && (
+                    {payMethod === "QR" && amountDue > 0 && (
                       <button
                         type="button"
                         disabled={busy}

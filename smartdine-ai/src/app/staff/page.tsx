@@ -443,31 +443,6 @@ export default function StaffMobileAppPage() {
     }
   };
 
-  const handleReservationStatus = async (id: number, status: string) => {
-    setBusyAction(true);
-    try {
-      const res = await fetch(`/api/admin/reservations/${id}/status`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
-      });
-      if (!res.ok) {
-        flash("Không thể cập nhật lịch đặt bàn.", false);
-        return;
-      }
-      flash(
-        status === "CHECKED_IN"
-          ? "Đã xếp khách vào bàn (Check-in)!"
-          : status === "CONFIRMED"
-            ? "Đã xác nhận lịch đặt bàn."
-            : "Đã hủy lịch đặt bàn."
-      );
-      await loadAll();
-    } finally {
-      setBusyAction(false);
-    }
-  };
-
   const handleConfirmStep4Order = async (orderId: number) => {
     setBusyAction(true);
     try {
@@ -1036,39 +1011,6 @@ export default function StaffMobileAppPage() {
                       </a>
                     </div>
                     {r.note && <p className="text-[11px] text-[#64748B]">{r.note}</p>}
-
-                    {r.status !== "CHECKED_IN" && (
-                      <div className="grid grid-cols-3 gap-1.5 pt-1">
-                        {r.status === "PENDING" && (
-                          <button
-                            type="button"
-                            disabled={busyAction}
-                            onClick={() => handleReservationStatus(r.id, "CONFIRMED")}
-                            className="h-9 rounded-xl bg-[#0F172A] text-pure-white font-bold"
-                          >
-                            Xác nhận
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          disabled={busyAction}
-                          onClick={() => handleReservationStatus(r.id, "CHECKED_IN")}
-                          className={`h-9 rounded-xl bg-[#059669] text-pure-white font-extrabold ${
-                            r.status === "CONFIRMED" ? "col-span-2" : ""
-                          }`}
-                        >
-                          Xếp vào bàn
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyAction}
-                          onClick={() => handleReservationStatus(r.id, "CANCELLED")}
-                          className="h-9 rounded-xl border border-[#E2E8F0] text-[#64748B] font-bold"
-                        >
-                          Hủy
-                        </button>
-                      </div>
-                    )}
                   </div>
                 ))
               )}
@@ -1349,19 +1291,6 @@ export default function StaffMobileAppPage() {
                               Khách đã đặt: {selectedTable.reservations[0].customerName} (
                               {selectedTable.reservations[0].guestCount} khách)
                             </p>
-                            <button
-                              type="button"
-                              disabled={busyAction}
-                              onClick={() =>
-                                handleReservationStatus(
-                                  selectedTable.reservations[0].id,
-                                  "CHECKED_IN"
-                                )
-                              }
-                              className="w-full h-10 rounded-xl bg-[#D97706] text-pure-white font-extrabold"
-                            >
-                              Xác nhận khách đã tới (Check-in)
-                            </button>
                           </div>
                         )}
 

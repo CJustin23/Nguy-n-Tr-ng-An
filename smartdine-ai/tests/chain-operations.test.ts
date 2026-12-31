@@ -480,4 +480,70 @@ describe("Full Restaurant Chain Operations (Step 4 Gate, Per-Dish KDS, Inventory
       })
     ).rejects.toThrow();
   });
+
+  it("early QR payment + append dish + cash settle: totalCashSales equals difference, totalQrSales unchanged", async () => {
+    const dishes = await prisma.menuItem.findMany({ where: { isAvailable: true }, take: 2 });
+    const dish1 = dishes[0];
+    const dish2 = dishes[1] ?? dishes[0];
+
+    const order = await createOrder({
+      branchCode: "CS1",
+      tableCode: "T06",
+      source: "STAFF_POS",
+      items: [{ menuItemId: dish1.id, quantity: 1 }],
+    });
+
+    const shift = await openCashierShift({
+      branchCode: "CS1",
+      cashierName: "Thu ngân Chênh Lệch",
+      openingCash: 1_000_000,
+    });
+
+    const paidQr = dish1.price;
+    await settleCashierBill({
+      orderId: order.id,
+      paymentMethod: "QR",
+      paymentConfirmed: true,
+      allowUnservedPayosSettlement: true,
+      paidAmountOverride: paidQr,
+    });
+
+    // Append another dish after early QR payment
+    await prisma.orderItem.create({
+      data: {
+        orderId: order.id,
+        menuItemId: dish2.id,
+        itemNameSnapshot: dish2.name,
+        unitPriceSnapshot: dish2.price,
+        quantity: 1,
+        itemStatus: "SERVED",
+      },
+    });
+    await prisma.order.update({
+      where: { id: order.id },
+      data: {
+        status: "SERVED",
+        totalAmount: paidQr + dish2.price,
+      },
+    });
+    await prisma.orderItem.updateMany({
+      where: { orderId: order.id },
+      data: { itemStatus: "SERVED" },
+    });
+
+    await settleCashierBill({
+      orderId: order.id,
+      paymentMethod: "CASH",
+      paymentConfirmed: true,
+      vatPercent: 0,
+      serviceFeePercent: 0,
+    });
+
+    const finalShift = await prisma.cashierShift.findUniqueOrThrow({
+      where: { id: shift.id },
+    });
+    expect(finalShift.totalQrSales).toBe(paidQr);
+    expect(finalShift.totalCashSales).toBe(dish2.price);
+    expect(finalShift.orderCount).toBe(1);
+  });
 });
