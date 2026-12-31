@@ -1,0 +1,288 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartDine Web — Đặt bàn trực tuyến &amp; Sơ đồ bàn (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-cream': '#FFFBF7',
+        'ops-canvas': '#F8FAFC',
+        'pure-white': '#FFFFFF',
+        'subtle-border': '#E7E5E4',
+        'terracotta': '#EA580C',
+        'terracotta-hover': '#C2410C',
+        'terracotta-tint': '#FFF7ED',
+        'warm-espresso': '#1C1917',
+        'muted-text': '#57534E',
+        'ai-violet': '#6D28D9',
+        'ai-tint': '#F5F3FF',
+        'ai-border': '#DDD6FE',
+        'allergen-red': '#DC2626',
+        'allergen-red-text': '#B91C1C',
+        'allergen-tint': '#FEF2F2',
+        'allergen-border': '#FECACA',
+        'safe-green': '#15803D',
+        'safe-tint': '#F0FDF4',
+        'safe-border': '#BBF7D0',
+        'amber-prep': '#D97706',
+        'amber-text': '#B45309',
+        'amber-tint': '#FFFBEB',
+        'amber-border': '#FDE68A',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'page-x': '16px',
+      },
+      fontFamily: {
+        'brand': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+        'price': ['"Be Vietnam Pro"', 'sans-serif'],
+      },
+      fontSize: {
+        'brand-wordmark': ['24px', { lineHeight: '30px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'price-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-warm-cream text-warm-espresso font-body antialiased selection:bg-terracotta-tint selection:text-warm-espresso">
+  <div class="min-h-[1024px] w-full max-w-[1440px] mx-auto bg-warm-cream flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Shared Top Navigation Bar (72px sticky white header) -->
+    <header class="sticky top-0 z-30 bg-pure-white border-b border-subtle-border px-xl min-h-[72px] flex items-center justify-between gap-lg">
+      <div class="flex items-center gap-md shrink-0">
+        <a href="../web-menu-desktop/WebMenu.html" class="font-brand text-brand-wordmark text-warm-espresso tracking-tight" data-design-text-token="brand-wordmark">
+          SmartDine
+        </a>
+        <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-warm-cream border border-subtle-border font-label text-label-sm text-warm-espresso tabular-nums whitespace-nowrap" data-design-text-token="label-sm">
+          <span class="w-2 h-2 rounded-full bg-safe-green shrink-0" aria-hidden="true"></span>
+          Bàn T05 · Mở cửa 09:00–22:00
+        </span>
+      </div>
+
+      <nav aria-label="Điều hướng chính" class="flex items-center gap-xl">
+        <a href="../web-menu-desktop/WebMenu.html" class="min-h-[44px] inline-flex items-center border-b-2 border-transparent text-muted-text hover:text-warm-espresso font-label text-label-md whitespace-nowrap transition-colors duration-state-change" data-design-text-token="label-md">
+          Thực đơn
+        </a>
+        <a href="#booking" aria-current="page" class="min-h-[44px] inline-flex items-center border-b-2 border-terracotta text-terracotta-hover font-label text-label-md whitespace-nowrap" data-design-text-token="label-md">
+          Đặt bàn trực tuyến
+        </a>
+        <a href="../web-ai-desktop/WebAIWorkspace.html" class="min-h-[44px] inline-flex items-center gap-xs border-b-2 border-transparent text-ai-violet hover:opacity-85 font-label text-label-md whitespace-nowrap transition-opacity duration-state-change" data-design-text-token="label-md">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path>
+          </svg>
+          Trợ lý AI
+        </a>
+        <a href="../order-tracking-uc06/OrderTracking.html" class="min-h-[44px] inline-flex items-center border-b-2 border-transparent text-muted-text hover:text-warm-espresso font-label text-label-md whitespace-nowrap transition-colors duration-state-change" data-design-text-token="label-md">
+          Tra cứu đơn
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-sm shrink-0">
+        <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-safe-tint border border-safe-border text-safe-green font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path>
+          </svg>
+          Đang lọc: Đậu phộng, Hải sản
+        </span>
+
+        <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-warm-cream border border-subtle-border font-label text-label-sm text-warm-espresso whitespace-nowrap" data-design-text-token="label-sm">
+          <svg class="w-3.5 h-3.5 text-muted-text shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          Nguyễn Trường An
+        </span>
+
+        <button type="button" aria-label="Giỏ hàng" class="inline-flex items-center gap-xs min-h-[40px] px-md rounded-full bg-warm-espresso text-pure-white font-label text-label-sm shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="8" cy="21" r="1"></circle><circle cx="19" cy="21" r="1"></circle><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>
+          </svg>
+          <span class="px-xs rounded-full bg-terracotta-hover text-pure-white tabular-nums" data-design-text-token="label-sm">2</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 px-xl py-lg flex flex-col gap-lg">
+      <!-- Page Header -->
+      <div class="flex items-center justify-between gap-lg">
+        <div>
+          <h1 class="font-headline text-headline-lg text-warm-espresso" data-design-text-token="headline-lg">
+            Đặt bàn trực tuyến
+          </h1>
+          <p class="font-body text-body-sm text-muted-text mt-xs" data-design-text-token="body-sm">
+            Chọn vị trí bàn trực quan trên sơ đồ và hoàn tất thông tin giữ chỗ trong 30 giây.
+          </p>
+        </div>
+
+        <button type="button" class="min-h-[44px] px-lg rounded-full bg-pure-white border border-subtle-border text-warm-espresso hover:border-warm-espresso font-label text-label-md whitespace-nowrap" data-design-text-token="label-md">
+          Tra cứu / Hủy mã đặt bàn
+        </button>
+      </div>
+
+      <!-- 2-Column Layout: Left 55% (7 cols) / Right 45% (5 cols) -->
+      <section class="grid grid-cols-12 gap-xl items-start">
+        <!-- Left (55%): Interactive 2D Floor Table Map -->
+        <div class="col-span-7 rounded-lg bg-pure-white border border-subtle-border p-lg shadow-[0_2px_8px_rgba(28,25,23,0.04)] flex flex-col gap-lg">
+          <div class="flex items-center justify-between gap-md flex-wrap">
+            <div class="flex items-center gap-sm">
+              <button type="button" class="min-h-[36px] px-md rounded-full bg-warm-espresso text-pure-white font-label text-label-md" data-design-text-token="label-md">Trong nhà</button>
+              <button type="button" class="min-h-[36px] px-md rounded-full bg-warm-cream border border-subtle-border text-warm-espresso font-label text-label-md" data-design-text-token="label-md">Ngoài trời</button>
+              <button type="button" class="min-h-[36px] px-md rounded-full bg-warm-cream border border-subtle-border text-warm-espresso font-label text-label-md" data-design-text-token="label-md">Phòng VIP</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-md">
+            <!-- T01 (Đã đặt) -->
+            <div class="rounded-lg bg-warm-cream border border-subtle-border p-md flex flex-col gap-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-title text-title-md text-muted-text" data-design-text-token="title-md">Bàn T01 · 2 ghế</span>
+                <span class="px-sm py-xs rounded-full bg-subtle-border text-warm-espresso font-label text-label-sm" data-design-text-token="label-sm">Đã đặt</span>
+              </div>
+              <span class="font-body text-body-sm text-muted-text" data-design-text-token="body-sm">Trong nhà · Không khả dụng lúc 19:00</span>
+            </div>
+
+            <!-- T02 (Trống green) -->
+            <button type="button" class="text-left rounded-lg bg-safe-tint border border-safe-border p-md flex flex-col gap-xs hover:border-safe-green transition-colors">
+              <div class="flex items-center justify-between">
+                <span class="font-title text-title-md text-warm-espresso" data-design-text-token="title-md">Bàn T02 · 4 ghế</span>
+                <span class="px-sm py-xs rounded-full bg-safe-green text-pure-white font-label text-label-sm" data-design-text-token="label-sm">Trống</span>
+              </div>
+              <span class="font-body text-body-sm text-safe-green" data-design-text-token="body-sm">Trong nhà · Sẵn sàng đặt</span>
+            </button>
+
+            <!-- T05 (Đang chọn terracotta · 4 ghế) -->
+            <button type="button" class="text-left rounded-lg bg-terracotta-tint border-2 border-terracotta p-md flex flex-col gap-xs shadow-[0_2px_8px_rgba(234,88,12,0.12)]">
+              <div class="flex items-center justify-between">
+                <span class="font-title text-title-md text-warm-espresso" data-design-text-token="title-md">Bàn T05 · 4 ghế</span>
+                <span class="px-sm py-xs rounded-full bg-terracotta-hover text-pure-white font-label text-label-sm" data-design-text-token="label-sm">Đang chọn</span>
+              </div>
+              <span class="font-body text-body-sm text-terracotta-hover" data-design-text-token="body-sm">Trong nhà · Gần cửa sổ yên tĩnh</span>
+            </button>
+
+            <!-- T06 (Trống green) -->
+            <button type="button" class="text-left rounded-lg bg-safe-tint border border-safe-border p-md flex flex-col gap-xs hover:border-safe-green transition-colors">
+              <div class="flex items-center justify-between">
+                <span class="font-title text-title-md text-warm-espresso" data-design-text-token="title-md">Bàn T06 · 6 ghế</span>
+                <span class="px-sm py-xs rounded-full bg-safe-green text-pure-white font-label text-label-sm" data-design-text-token="label-sm">Trống</span>
+              </div>
+              <span class="font-body text-body-sm text-safe-green" data-design-text-token="body-sm">Trong nhà · Phù hợp nhóm bạn</span>
+            </button>
+
+            <!-- VIP1 (Trống green) -->
+            <button type="button" class="col-span-2 text-left rounded-lg bg-safe-tint border border-safe-border p-md flex items-center justify-between gap-md hover:border-safe-green transition-colors">
+              <div>
+                <span class="font-title text-title-md text-warm-espresso" data-design-text-token="title-md">Bàn VIP1 · 8 ghế (Phòng VIP)</span>
+                <p class="font-body text-body-sm text-safe-green mt-xs" data-design-text-token="body-sm">Không gian riêng tư · Cách âm tốt</p>
+              </div>
+              <span class="px-sm py-xs rounded-full bg-safe-green text-pure-white font-label text-label-sm shrink-0" data-design-text-token="label-sm">Trống</span>
+            </button>
+          </div>
+
+          <p class="font-body text-body-sm text-muted-text pt-sm border-t border-subtle-border" data-design-text-token="body-sm">
+            Khung giữ bàn 120 phút · Tự động chống trùng giờ
+          </p>
+        </div>
+
+        <!-- Right (45%): Booking Form Card -->
+        <aside class="col-span-5 rounded-lg bg-pure-white border border-subtle-border p-xl shadow-[0_2px_12px_rgba(28,25,23,0.05)] flex flex-col gap-md">
+          <h2 class="font-headline text-headline-md text-warm-espresso" data-design-text-token="headline-md">
+            Thông tin giữ bàn
+          </h2>
+
+          <div class="grid grid-cols-2 gap-md">
+            <label class="flex flex-col gap-xs">
+              <span class="font-label text-label-sm text-muted-text" data-design-text-token="label-sm">Ngày dùng bữa</span>
+              <input type="text" value="CN, 20/12/2026" class="min-h-[44px] rounded-md bg-warm-cream border border-subtle-border px-md font-body text-body-sm text-warm-espresso focus:border-terracotta focus:ring-0">
+            </label>
+            <label class="flex flex-col gap-xs">
+              <span class="font-label text-label-sm text-muted-text" data-design-text-token="label-sm">Số lượng khách</span>
+              <select class="min-h-[44px] rounded-md bg-warm-cream border border-subtle-border px-md font-body text-body-sm text-warm-espresso focus:border-terracotta focus:ring-0">
+                <option>2 người</option>
+                <option selected>4 người</option>
+                <option>6 người</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <span class="font-label text-label-sm text-muted-text" data-design-text-token="label-sm">Khung giờ (30 phút)</span>
+            <div class="flex flex-wrap gap-sm">
+              <button type="button" class="min-h-10 px-md rounded-full bg-pure-white border border-subtle-border text-warm-espresso font-label text-label-sm tabular-nums" data-design-text-token="label-sm">18:00</button>
+              <button type="button" class="min-h-10 px-md rounded-full bg-pure-white border border-subtle-border text-warm-espresso font-label text-label-sm tabular-nums" data-design-text-token="label-sm">18:30</button>
+              <button type="button" class="min-h-10 px-md rounded-full bg-terracotta-hover text-pure-white font-label text-label-sm tabular-nums" data-design-text-token="label-sm">19:00</button>
+              <button type="button" disabled class="min-h-10 px-md rounded-full bg-warm-cream border border-subtle-border text-muted-text font-label text-label-sm tabular-nums cursor-not-allowed" data-design-text-token="label-sm">19:30 Đã kín</button>
+              <button type="button" class="min-h-10 px-md rounded-full bg-pure-white border border-subtle-border text-warm-espresso font-label text-label-sm tabular-nums" data-design-text-token="label-sm">20:00</button>
+            </div>
+          </div>
+
+          <label class="flex flex-col gap-xs">
+            <span class="font-title text-title-sm text-warm-espresso" data-design-text-token="title-sm">Họ và tên</span>
+            <input type="text" value="Nguyễn Trường An" class="min-h-[44px] rounded-md bg-warm-cream border border-subtle-border px-md font-body text-body-md text-warm-espresso focus:border-terracotta focus:ring-0">
+          </label>
+
+          <label class="flex flex-col gap-xs">
+            <span class="font-title text-title-sm text-warm-espresso" data-design-text-token="title-sm">Số điện thoại *</span>
+            <input type="tel" value="0912 345 678" class="min-h-[44px] rounded-md bg-warm-cream border border-subtle-border px-md font-body text-body-md text-warm-espresso tabular-nums focus:border-terracotta focus:ring-0">
+          </label>
+
+          <label class="flex flex-col gap-xs">
+            <span class="font-title text-title-sm text-warm-espresso" data-design-text-token="title-sm">Ghi chú đặc biệt</span>
+            <input type="text" placeholder="Ví dụ: Tránh đậu phộng, cần ghế trẻ em..." class="min-h-[44px] rounded-md bg-warm-cream border border-subtle-border px-md font-body text-body-md text-warm-espresso placeholder:text-muted-text focus:border-terracotta focus:ring-0">
+          </label>
+
+          <button type="button" class="mt-xs w-full min-h-[48px] px-lg rounded-full bg-terracotta-hover text-pure-white hover:opacity-95 font-label text-label-lg transition-opacity duration-state-change" data-design-text-token="label-lg">
+            Xác nhận đặt bàn T05 · 19:00
+          </button>
+        </aside>
+      </section>
+    </main>
+
+  </div>
+
+
+</body></html>

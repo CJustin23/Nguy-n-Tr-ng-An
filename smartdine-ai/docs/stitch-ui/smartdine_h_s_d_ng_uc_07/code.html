@@ -1,0 +1,203 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartDine — Hồ sơ dị ứng (UC-07)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-cream': '#FFFBF7',
+        'ops-canvas': '#F8FAFC',
+        'pure-white': '#FFFFFF',
+        'subtle-border': '#E7E5E4',
+        'terracotta': '#EA580C',
+        'terracotta-hover': '#C2410C',
+        'terracotta-tint': '#FFF7ED',
+        'warm-espresso': '#1C1917',
+        'muted-text': '#57534E',
+        'ai-violet': '#6D28D9',
+        'ai-tint': '#F5F3FF',
+        'ai-border': '#DDD6FE',
+        'allergen-red': '#DC2626',
+        'allergen-red-text': '#B91C1C',
+        'allergen-tint': '#FEF2F2',
+        'allergen-border': '#FECACA',
+        'safe-green': '#15803D',
+        'safe-tint': '#F0FDF4',
+        'safe-border': '#BBF7D0',
+        'amber-prep': '#D97706',
+        'amber-text': '#B45309',
+        'amber-tint': '#FFFBEB',
+        'amber-border': '#FDE68A',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'page-x': '16px',
+      },
+      fontFamily: {
+        'brand': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+        'price': ['"Be Vietnam Pro"', 'sans-serif'],
+      },
+      fontSize: {
+        'brand-wordmark': ['24px', { lineHeight: '30px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'price-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-warm-cream text-warm-espresso font-body antialiased selection:bg-terracotta-tint selection:text-warm-espresso">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-warm-cream flex flex-col relative pb-2xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Header -->
+    <header class="sticky top-0 z-30 bg-warm-cream border-b border-subtle-border px-page-x py-sm flex items-center justify-between gap-sm">
+      <a href="../smart-menu-uc01/SmartMenu.html" aria-label="Quay lại thực đơn" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-full bg-pure-white border border-subtle-border text-warm-espresso hover:border-warm-espresso transition-colors duration-state-change shrink-0">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m15 18-6-6 6-6"></path>
+        </svg>
+      </a>
+
+      <span class="font-title text-title-md text-warm-espresso" data-design-text-token="title-md">
+        Hồ sơ dị ứng &amp; Khẩu vị
+      </span>
+
+      <span class="w-[44px]" aria-hidden="true"></span>
+    </header>
+
+    <main class="flex-1 flex flex-col gap-lg px-page-x pt-lg">
+
+      <!-- Guest Profile Card -->
+      <section class="rounded-lg bg-pure-white border border-subtle-border p-lg shadow-[0_2px_8px_rgba(28,25,23,0.05)] flex items-center gap-md">
+        <div class="w-12 h-12 rounded-full bg-terracotta-tint border border-terracotta flex items-center justify-center text-terracotta-hover shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>
+          </svg>
+        </div>
+        <div class="flex-1 min-w-0">
+          <h1 class="font-headline text-headline-md text-warm-espresso" data-design-text-token="headline-md">
+            Nguyễn Trường An
+          </h1>
+          <p class="font-body text-body-sm text-muted-text mt-xs" data-design-text-token="body-sm">
+            Đang dùng bữa tại Bàn T05 · Thành viên SmartDine
+          </p>
+        </div>
+      </section>
+
+      <!-- Hard-Lock Allergen Protection -->
+      <section aria-label="Danh sách dị ứng khóa cứng" class="flex flex-col gap-md">
+        <div class="flex items-start justify-between gap-sm">
+          <div>
+            <h2 class="font-headline text-headline-md text-warm-espresso" data-design-text-token="headline-md">
+              Khóa cứng nguyên liệu dị ứng
+            </h2>
+            <p class="font-body text-body-sm text-muted-text text-pretty mt-xs" data-design-text-token="body-sm">
+              Các mục đang bật sẽ tự động loại bỏ khỏi Thực đơn, Trợ lý AI và cảnh báo trực tiếp cho Bếp.
+            </p>
+          </div>
+        </div>
+
+        <div class="rounded-lg bg-pure-white border border-subtle-border divide-y divide-subtle-border">
+          <label class="flex items-center justify-between min-h-[56px] px-lg py-sm cursor-pointer">
+            <div>
+              <span class="font-title text-title-sm text-allergen-red-text" data-design-text-token="title-sm">Đậu phộng (Lạc)</span>
+              <p class="font-body text-body-sm text-muted-text" data-design-text-token="body-sm">Bao gồm dầu lạc và sốt đậu phộng</p>
+            </div>
+            <input type="checkbox" checked class="w-5 h-5 rounded text-allergen-red focus:ring-allergen-red">
+          </label>
+
+          <label class="flex items-center justify-between min-h-[56px] px-lg py-sm cursor-pointer">
+            <div>
+              <span class="font-title text-title-sm text-allergen-red-text" data-design-text-token="title-sm">Hải sản có vỏ &amp; Tôm cua</span>
+              <p class="font-body text-body-sm text-muted-text" data-design-text-token="body-sm">Tôm, cua, mực, nghêu, sò</p>
+            </div>
+            <input type="checkbox" checked class="w-5 h-5 rounded text-allergen-red focus:ring-allergen-red">
+          </label>
+
+          <label class="flex items-center justify-between min-h-[56px] px-lg py-sm cursor-pointer">
+            <div>
+              <span class="font-title text-title-sm text-warm-espresso" data-design-text-token="title-sm">Sữa &amp; Chế phẩm từ sữa</span>
+              <p class="font-body text-body-sm text-muted-text" data-design-text-token="body-sm">Phô mai, bơ động vật, kem tươi</p>
+            </div>
+            <input type="checkbox" class="w-5 h-5 rounded text-terracotta focus:ring-terracotta">
+          </label>
+
+          <label class="flex items-center justify-between min-h-[56px] px-lg py-sm cursor-pointer">
+            <div>
+              <span class="font-title text-title-sm text-warm-espresso" data-design-text-token="title-sm">Gluten / Lúa mì</span>
+              <p class="font-body text-body-sm text-muted-text" data-design-text-token="body-sm">Bánh mì, mì sợi từ bột mì</p>
+            </div>
+            <input type="checkbox" class="w-5 h-5 rounded text-terracotta focus:ring-terracotta">
+          </label>
+        </div>
+      </section>
+
+      <!-- Dietary & Taste Preferences -->
+      <section aria-label="Sở thích khẩu vị" class="rounded-lg bg-pure-white border border-subtle-border p-lg shadow-[0_2px_8px_rgba(28,25,23,0.05)] flex flex-col gap-sm">
+        <h2 class="font-title text-title-sm text-warm-espresso" data-design-text-token="title-sm">Khẩu vị ưu tiên cho AI</h2>
+        <div class="flex flex-wrap gap-sm">
+          <button type="button" class="min-h-[44px] px-md rounded-full bg-terracotta-tint border border-terracotta text-terracotta-hover font-label text-label-md" data-design-text-token="label-md">Thanh đạm</button>
+          <button type="button" class="min-h-[44px] px-md rounded-full bg-terracotta-tint border border-terracotta text-terracotta-hover font-label text-label-md" data-design-text-token="label-md">Không cay</button>
+          <button type="button" class="min-h-[44px] px-md rounded-full bg-pure-white border border-subtle-border text-warm-espresso font-label text-label-md" data-design-text-token="label-md">Ít dầu mỡ</button>
+          <button type="button" class="min-h-[44px] px-md rounded-full bg-pure-white border border-subtle-border text-warm-espresso font-label text-label-md" data-design-text-token="label-md">Món chay</button>
+        </div>
+      </section>
+
+      <div class="flex flex-col gap-sm">
+        <p class="font-body text-body-sm text-muted-text text-center text-pretty px-sm" data-design-text-token="body-sm">
+          Lưu ý: Vui lòng báo trực tiếp với nhân viên nếu bạn có tiền sử dị ứng nặng.
+        </p>
+        <button type="button" class="w-full inline-flex items-center justify-center min-h-[48px] px-lg rounded-full bg-terracotta-hover text-pure-white hover:opacity-95 transition-opacity duration-state-change">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Lưu hồ sơ an toàn</span>
+        </button>
+      </div>
+
+    </main>
+
+  </div>
+
+
+</body></html>

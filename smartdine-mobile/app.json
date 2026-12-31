@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "SmartDine",
+    "slug": "smartdine-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "smartdine",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#EF2A39"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "vn.smartdine.app"
+    },
+    "android": {
+      "package": "vn.smartdine.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#EF2A39",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "SmartDine cần quyền truy cập thư viện ảnh để bạn thay ảnh đại diện hồ sơ."
+        }
+      ]
+    ]
+  }
+}

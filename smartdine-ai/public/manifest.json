@@ -1,0 +1,22 @@
+{
+  "name": "SmartDine Nội bộ — Phục vụ & Bếp",
+  "short_name": "SmartDine POS",
+  "description": "Ứng dụng di động dành cho Nhân viên phục vụ, Lễ tân và Màn hình Bếp KDS SmartDine Việt Nam.",
+  "start_url": "/admin/login",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#EF2A39",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/images/dish-pho.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg"
+    },
+    {
+      "src": "/images/dish-pho.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}

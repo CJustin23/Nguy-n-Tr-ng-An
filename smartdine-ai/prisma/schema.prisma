@@ -1,0 +1,395 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  Int                @id @default(autoincrement())
+  fullName            String             @map("full_name")
+  email               String             @unique
+  phone               String
+  passwordHash        String             @map("password_hash")
+  role                String             @default("CUSTOMER") // CUSTOMER | STAFF | ADMIN
+  avatarUrl           String             @default("/images/avatar-an.jpg") @map("avatar_url")
+  flavorPreferences   String             @default("[]") @map("flavor_preferences") // JSON string[]
+  allergenCodes       String             @default("[]") @map("allergen_codes") // JSON string[]
+  favoriteItemIds     String             @default("[]") @map("favorite_item_ids") // JSON number[]
+  failedLoginAttempts Int                @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime?          @map("locked_until")
+  loyaltyBonusPoints  Int                @default(0) @map("loyalty_bonus_points")
+  createdAt           DateTime           @default(now()) @map("created_at")
+
+  reservations      Reservation[]
+  orders            Order[]
+  aiInteractionLogs AiInteractionLog[]
+  kitchenReports    KitchenReport[]
+  staffMember       StaffMember?
+
+  @@map("users")
+}
+
+model Category {
+  id           Int        @id @default(autoincrement())
+  name         String
+  slug         String     @unique
+  displayOrder Int        @default(0) @map("display_order")
+  isActive     Boolean    @default(true) @map("is_active")
+  menuItems    MenuItem[]
+
+  @@map("categories")
+}
+
+model MenuItem {
+  id           Int                @id @default(autoincrement())
+  categoryId   Int                @map("category_id")
+  name         String
+  description  String
+  price        Int                // VND integer
+  imageUrl     String             @map("image_url")
+  spicyLevel   Int                @default(0) @map("spicy_level") // 0..3
+  tasteTags    String             @default("[]") @map("taste_tags") // JSON string[]
+  isVegetarian Boolean            @default(false) @map("is_vegetarian")
+  isAvailable  Boolean            @default(true) @map("is_available")
+  createdAt    DateTime           @default(now()) @map("created_at")
+
+  category   Category           @relation(fields: [categoryId], references: [id])
+  allergens  MenuItemAllergen[]
+  orderItems OrderItem[]
+
+  @@map("menu_items")
+}
+
+model Allergen {
+  id           Int                @id @default(autoincrement())
+  code         String             @unique // peanut, shellfish, dairy, gluten, egg, soy, sesame, tree_nut
+  nameVi       String             @map("name_vi")
+  severityNote String             @map("severity_note")
+  menuItems    MenuItemAllergen[]
+
+  @@map("allergens")
+}
+
+model MenuItemAllergen {
+  menuItemId Int      @map("menu_item_id")
+  allergenId Int      @map("allergen_id")
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  allergen   Allergen @relation(fields: [allergenId], references: [id], onDelete: Cascade)
+
+  @@id([menuItemId, allergenId])
+  @@map("menu_item_allergens")
+}
+
+model DiningTable {
+  id         Int           @id @default(autoincrement())
+  branchCode String        @default("CS1") @map("branch_code")
+  tableCode  String        @unique @map("table_code") // T01..VIP2 (CS1) or CS2-T01..CS2-VIP2
+  capacity   Int
+  area       String        // INDOOR | OUTDOOR | VIP
+  status     String        @default("AVAILABLE") // AVAILABLE | OCCUPIED | CLEANING | INACTIVE
+  label      String        @default("")
+
+  reservations Reservation[]
+  orders       Order[]
+
+  @@index([branchCode, status])
+  @@map("tables")
+}
+
+model Reservation {
+  id            Int         @id @default(autoincrement())
+  branchCode    String      @default("CS1") @map("branch_code")
+  bookingCode   String      @unique @map("booking_code")
+  userId        Int?        @map("user_id")
+  tableId       Int         @map("table_id")
+  customerName  String      @map("customer_name")
+  customerPhone String      @map("customer_phone")
+  guestCount    Int         @map("guest_count")
+  depositAmount Int         @default(0) @map("deposit_amount")
+  startTime     DateTime    @map("start_time")
+  endTime       DateTime    @map("end_time")
+  checkedInAt   DateTime?   @map("checked_in_at")
+  status        String      @default("PENDING") // PENDING | CONFIRMED | CHECKED_IN | CANCELLED | NO_SHOW
+  note          String      @default("")
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  user   User?       @relation(fields: [userId], references: [id])
+  table  DiningTable @relation(fields: [tableId], references: [id])
+  orders Order[]
+
+  @@index([tableId, startTime, endTime])
+  @@index([branchCode, startTime])
+  @@map("reservations")
+}
+
+model Order {
+  id               Int          @id @default(autoincrement())
+  branchCode       String       @default("CS1") @map("branch_code")
+  orderCode        String       @unique @map("order_code")
+  userId           Int?         @map("user_id")
+  tableId          Int?         @map("table_id")
+  reservationId    Int?         @map("reservation_id")
+  status           String       @default("PENDING") // PENDING | PREPARING | SERVED | COMPLETED | CANCELLED
+  billStatus       String       @default("OPEN") @map("bill_status") // OPEN | WAITING_PAYMENT | PAID | REFUNDED
+  confirmedByStaff Boolean      @default(true) @map("confirmed_by_staff")
+  totalAmount      Int          @map("total_amount") // DB-calculated VND total
+  vatAmount        Int          @default(0) @map("vat_amount")
+  serviceFee       Int          @default(0) @map("service_fee")
+  depositDeducted  Int          @default(0) @map("deposit_deducted")
+  manualDiscount   Int          @default(0) @map("manual_discount")
+  paymentMethod    String       @default("") @map("payment_method") // CASH | CARD | QR
+  paymentRefNote   String       @default("") @map("payment_ref_note")
+  source           String       @default("MANUAL") // MANUAL | AI_ORDER | STAFF_POS
+  allergenNote     String       @default("") @map("allergen_note")
+  note             String       @default("")
+  cancelReason     String?      @map("cancel_reason")
+  cookingStartedAt DateTime?    @map("cooking_started_at")
+  servedAt         DateTime?    @map("served_at")
+  completedAt      DateTime?    @map("completed_at")
+  createdAt        DateTime     @default(now()) @map("created_at")
+
+  user        User?        @relation(fields: [userId], references: [id])
+  table       DiningTable? @relation(fields: [tableId], references: [id])
+  reservation Reservation? @relation(fields: [reservationId], references: [id])
+  items       OrderItem[]
+
+  @@index([branchCode, status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                   Int       @id @default(autoincrement())
+  orderId              Int       @map("order_id")
+  menuItemId           Int       @map("menu_item_id")
+  itemNameSnapshot     String    @map("item_name_snapshot")
+  unitPriceSnapshot    Int       @map("unit_price_snapshot")
+  quantity             Int
+  itemNote             String    @default("") @map("item_note")
+  itemStatus           String    @default("QUEUED") @map("item_status") // WAIT_CONFIRM | QUEUED | COOKING | READY | DELIVERED | CANCELLED
+  cancelReason         String    @default("") @map("cancel_reason")
+  cancelApprovalStatus String    @default("") @map("cancel_approval_status") // PENDING_APPROVAL | APPROVED | REJECTED
+  cancelRequestedBy    String    @default("") @map("cancel_requested_by")
+  startedAt            DateTime? @map("started_at")
+  readyAt              DateTime? @map("ready_at")
+  deliveredAt          DateTime? @map("delivered_at")
+
+  order    Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem MenuItem @relation(fields: [menuItemId], references: [id])
+
+  @@index([orderId, itemStatus])
+  @@map("order_items")
+}
+
+model AiInteractionLog {
+  id               Int      @id @default(autoincrement())
+  userId           Int?     @map("user_id")
+  featureType      String   @map("feature_type") // RECOMMEND | PARSE_ORDER
+  rawInput         String   @map("raw_input") // Phone numbers masked (SEC-10)
+  structuredOutput String   @map("structured_output") // JSON string
+  schemaValid      Boolean  @map("schema_valid")
+  allergenFiltered String   @default("[]") @map("allergen_filtered")
+  latencyMs        Int      @map("latency_ms")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@map("ai_interaction_logs")
+}
+
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("site_settings")
+}
+
+model StaffMember {
+  id              Int      @id @default(autoincrement())
+  branchCode      String   @default("CS1") @map("branch_code")
+  fullName        String   @map("full_name")
+  roleTitle       String   @map("role_title")
+  department      String   @default("CHEF") // CHEF | SERVICE | MANAGER
+  specialty       String   @default("")
+  experienceYears Int      @default(3) @map("experience_years")
+  phone           String   @default("")
+  email           String   @default("")
+  avatarUrl       String   @default("/images/avatar-an.jpg") @map("avatar_url")
+  bio             String   @default("")
+  shift           String   @default("09:00 – 22:00")
+  status          String   @default("ACTIVE") // ACTIVE | ON_LEAVE | INACTIVE
+  showOnWeb       Boolean  @default(true) @map("show_on_web")
+  displayOrder    Int      @default(0) @map("display_order")
+  userId          Int?     @unique @map("user_id")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("staff_members")
+}
+
+model PromoCode {
+  id                Int       @id @default(autoincrement())
+  code              String    @unique
+  title             String
+  description       String    @default("")
+  discountType      String    @default("PERCENT") @map("discount_type") // PERCENT | FIXED
+  discountValue     Int       @map("discount_value")
+  minOrderAmount    Int       @default(0) @map("min_order_amount")
+  maxDiscountAmount Int?      @map("max_discount_amount")
+  usageCount        Int       @default(0) @map("usage_count")
+  usageLimit        Int?      @map("usage_limit")
+  isActive          Boolean   @default(true) @map("is_active")
+  expiresAt         DateTime? @map("expires_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+
+  @@map("promo_codes")
+}
+
+model KitchenReport {
+  id              Int      @id @default(autoincrement())
+  reportType      String   @map("report_type") // OUT_OF_INGREDIENT | SPOILED_DISH | EQUIPMENT | OTHER
+  title           String
+  ingredientName  String   @default("") @map("ingredient_name")
+  affectedMenuIds String   @default("[]") @map("affected_menu_ids")
+  quantityDamaged Int      @default(0) @map("quantity_damaged")
+  note            String   @default("")
+  reportedById    Int?     @map("reported_by_id")
+  reportedByName  String   @default("") @map("reported_by_name")
+  status          String   @default("OPEN") // OPEN | ACKNOWLEDGED | RESOLVED
+  resolutionNote  String   @default("") @map("resolution_note")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  reporter User? @relation(fields: [reportedById], references: [id], onDelete: SetNull)
+
+  @@map("kitchen_reports")
+}
+
+// ============================================================================
+// CHAIN OPERATIONS MODULES (RECEPTION WAITLIST, CASHIER SHIFT, INVENTORY, SCHEDULE)
+// ============================================================================
+
+model WaitlistEntry {
+  id             Int      @id @default(autoincrement())
+  branchCode     String   @default("CS1") @map("branch_code")
+  customerName   String   @map("customer_name")
+  customerPhone  String   @map("customer_phone")
+  guestCount     Int      @map("guest_count")
+  areaPreference String   @default("ALL") @map("area_preference")
+  note           String   @default("")
+  status         String   @default("WAITING") // WAITING | SEATED | CANCELLED
+  assignedTable  String   @default("") @map("assigned_table")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@index([branchCode, status])
+  @@map("waitlist_entries")
+}
+
+model CashierShift {
+  id             Int       @id @default(autoincrement())
+  branchCode     String    @default("CS1") @map("branch_code")
+  cashierName    String    @map("cashier_name")
+  openingCash    Int       @default(0) @map("opening_cash")
+  expectedCash   Int       @default(0) @map("expected_cash")
+  actualCash     Int?      @map("actual_cash")
+  variance       Int       @default(0)
+  totalCashSales Int       @default(0) @map("total_cash_sales")
+  totalCardSales Int       @default(0) @map("total_card_sales")
+  totalQrSales   Int       @default(0) @map("total_qr_sales")
+  totalRefunds   Int       @default(0) @map("total_refunds")
+  orderCount     Int       @default(0) @map("order_count")
+  status         String    @default("OPEN") // OPEN | CLOSED
+  closeNote      String    @default("") @map("close_note")
+  openedAt       DateTime  @default(now()) @map("opened_at")
+  closedAt       DateTime? @map("closed_at")
+
+  @@index([branchCode, status])
+  @@map("cashier_shifts")
+}
+
+model Ingredient {
+  id           Int       @id @default(autoincrement())
+  branchCode   String    @default("CS1") @map("branch_code")
+  name         String
+  unit         String    @default("kg")
+  stockQty     Float     @default(0) @map("stock_qty")
+  minThreshold Float     @default(2) @map("min_threshold")
+  costPerUnit  Int       @default(0) @map("cost_per_unit")
+  expiryDate   String    @default("") @map("expiry_date") // YYYY-MM-DD
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  transactions InventoryTransaction[]
+
+  @@unique([branchCode, name])
+  @@index([branchCode])
+  @@map("ingredients")
+}
+
+model DishRecipe {
+  id             Int    @id @default(autoincrement())
+  menuItemId     Int    @map("menu_item_id")
+  ingredientName String @map("ingredient_name")
+  unit           String @default("kg")
+  qtyPerServing  Float  @default(0.15) @map("qty_per_serving")
+
+  @@unique([menuItemId, ingredientName])
+  @@index([ingredientName])
+  @@map("dish_recipes")
+}
+
+model InventoryTransaction {
+  id           Int      @id @default(autoincrement())
+  branchCode   String   @default("CS1") @map("branch_code")
+  ingredientId Int      @map("ingredient_id")
+  type         String   // IMPORT | AUTO_DEDUCT | WASTE | AUDIT | TRANSFER_OUT | TRANSFER_IN
+  qtyDelta     Float    @map("qty_delta")
+  note         String   @default("")
+  actorName    String   @default("") @map("actor_name")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  ingredient Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+
+  @@index([branchCode, createdAt])
+  @@map("inventory_transactions")
+}
+
+model PurchaseRequest {
+  id             Int      @id @default(autoincrement())
+  branchCode     String   @default("CS1") @map("branch_code")
+  ingredientName String   @map("ingredient_name")
+  requestedQty   Float    @map("requested_qty")
+  unit           String   @default("kg")
+  estimatedCost  Int      @default(0) @map("estimated_cost")
+  reason         String   @default("")
+  requestedBy    String   @default("") @map("requested_by")
+  status         String   @default("PENDING") // PENDING | APPROVED | REJECTED
+  reviewedBy     String   @default("") @map("reviewed_by")
+  reviewNote     String   @default("") @map("review_note")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@index([branchCode, status])
+  @@map("purchase_requests")
+}
+
+model ShiftSchedule {
+  id         Int       @id @default(autoincrement())
+  branchCode String    @default("CS1") @map("branch_code")
+  staffName  String    @map("staff_name")
+  staffRole  String    @map("staff_role")
+  shiftDate  String    @map("shift_date") // YYYY-MM-DD
+  shiftSlot  String    @default("MORNING") // MORNING | AFTERNOON | EVENING
+  status     String    @default("SCHEDULED") // SCHEDULED | CHECKED_IN | COMPLETED | ABSENT
+  checkInAt  DateTime? @map("check_in_at")
+  checkOutAt DateTime? @map("check_out_at")
+  note       String    @default("")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([branchCode, shiftDate])
+  @@map("shift_schedules")
+}

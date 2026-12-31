@@ -1,0 +1,393 @@
+import { describe, it, expect, beforeEach } from "vitest";
+import { resetAndSeedTestDb } from "./test-helper";
+import { prisma } from "@/lib/db";
+import { createOrder } from "@/lib/services/order.service";
+import {
+  confirmOrderByStaff,
+  reviewDishCancelRequest,
+  staffSplitTableItems,
+  updateSingleOrderItemStatus,
+} from "@/lib/services/item-workflow.service";
+import {
+  createPurchaseRequest,
+  ensureBranchInventoryAndRecipes,
+  recordInventoryAdjustment,
+  reviewPurchaseRequest,
+  transferInventoryBetweenBranches,
+} from "@/lib/services/inventory.service";
+import {
+  closeCashierShift,
+  openCashierShift,
+  refundPaidOrder,
+  settleCashierBill,
+} from "@/lib/services/cashier.service";
+import { getPublicSiteConfig, updateAdminSettings } from "@/lib/services/site-config.service";
+import { BRANCHES } from "@/lib/web-pr-data";
+
+describe("Full Restaurant Chain Operations (Step 4 Gate, Per-Dish KDS, Inventory, Cashier, Branch Activation)", () => {
+  beforeEach(async () => {
+    await resetAndSeedTestDb();
+  });
+
+  it("enforces Step 4 confirmation gate, per-dish KDS progression, and automatic ingredient deduction", async () => {
+    await ensureBranchInventoryAndRecipes("CS1");
+    const dishes = await prisma.menuItem.findMany({
+      where: { isAvailable: true, name: { contains: "Phở" } },
+      take: 1,
+    });
+    const pho =
+      dishes[0] ?? (await prisma.menuItem.findFirstOrThrow({ where: { isAvailable: true } }));
+
+    // Customer places dine-in order with Step 4 confirmation gate
+    const order = await createOrder({
+      branchCode: "CS1",
+      tableCode: "T05",
+      source: "MANUAL",
+      requireStaffConfirm: true,
+      items: [{ menuItemId: pho.id, quantity: 2, itemNote: "Ít hành" }],
+    });
+
+    expect(order.confirmedByStaff).toBe(false);
+    expect(order.items[0].itemStatus).toBe("WAIT_CONFIRM");
+
+    // Kitchen CANNOT cook before Staff confirms (Step 4 gate)
+    await expect(
+      updateSingleOrderItemStatus({
+        itemId: order.items[0].id,
+        nextStatus: "COOKING",
+        actorRole: "CHEF",
+        actorName: "Đầu bếp",
+      })
+    ).rejects.toThrow("Bước 4");
+
+    // Staff confirms order -> moves items to QUEUED for Kitchen
+    const confirmed = await confirmOrderByStaff(order.id, "PV Minh");
+    expect(confirmed.confirmedByStaff).toBe(true);
+    expect(confirmed.items[0].itemStatus).toBe("QUEUED");
+
+    // Record stock before cooking
+    const recipes = await prisma.dishRecipe.findMany({ where: { menuItemId: pho.id } });
+    expect(recipes.length).toBeGreaterThan(0);
+    const firstIngBefore = await prisma.ingredient.findUniqueOrThrow({
+      where: { branchCode_name: { branchCode: "CS1", name: recipes[0].ingredientName } },
+    });
+
+    // Chef starts COOKING -> automatically deducts ingredient stock & records AUTO_DEDUCT
+    const cookingRes = await updateSingleOrderItemStatus({
+      itemId: order.items[0].id,
+      nextStatus: "COOKING",
+      actorRole: "CHEF",
+      actorName: "Bếp nóng",
+    });
+    expect(cookingRes.item.itemStatus).toBe("COOKING");
+    expect(cookingRes.order.status).toBe("PREPARING");
+    expect(cookingRes.inventoryResult?.deducted.length).toBeGreaterThan(0);
+
+    const firstIngAfter = await prisma.ingredient.findUniqueOrThrow({
+      where: { id: firstIngBefore.id },
+    });
+    expect(firstIngAfter.stockQty).toBeLessThan(firstIngBefore.stockQty);
+
+    const autoTx = await prisma.inventoryTransaction.findFirst({
+      where: { branchCode: "CS1", ingredientId: firstIngBefore.id, type: "AUTO_DEDUCT" },
+    });
+    expect(autoTx).not.toBeNull();
+
+    // Chef finishes READY -> Staff marks DELIVERED
+    await updateSingleOrderItemStatus({
+      itemId: order.items[0].id,
+      nextStatus: "READY",
+      actorRole: "CHEF",
+      actorName: "Bếp nóng",
+    });
+    const delivered = await updateSingleOrderItemStatus({
+      itemId: order.items[0].id,
+      nextStatus: "DELIVERED",
+      actorRole: "STAFF",
+      actorName: "PV Minh",
+    });
+    expect(delivered.item.itemStatus).toBe("DELIVERED");
+    expect(delivered.order.status).toBe("SERVED");
+  });
+
+  it("auto-disables dependent menu dishes when an ingredient stock drops to 0 during cooking", async () => {
+    await ensureBranchInventoryAndRecipes("CS1");
+    const recipe = await prisma.dishRecipe.findFirstOrThrow();
+    const dish = await prisma.menuItem.findUniqueOrThrow({ where: { id: recipe.menuItemId } });
+
+    // Set ingredient stock equal to exactly 1 serving so cooking 1 serving hits 0
+    await prisma.ingredient.update({
+      where: { branchCode_name: { branchCode: "CS1", name: recipe.ingredientName } },
+      data: { stockQty: recipe.qtyPerServing },
+    });
+
+    const order = await createOrder({
+      branchCode: "CS1",
+      tableCode: "T05",
+      source: "STAFF_POS",
+      items: [{ menuItemId: dish.id, quantity: 1 }],
+    });
+
+    const res = await updateSingleOrderItemStatus({
+      itemId: order.items[0].id,
+      nextStatus: "COOKING",
+      actorRole: "CHEF",
+      actorName: "Bếp",
+    });
+    expect(res.inventoryResult?.autoDisabledDishes).toContain(dish.name);
+
+    const refreshedDish = await prisma.menuItem.findUniqueOrThrow({ where: { id: dish.id } });
+    expect(refreshedDish.isAvailable).toBe(false);
+  });
+
+  it("enforces cancel exception rules (direct before cooking vs Manager approval + waste after cooking) and supports table split", async () => {
+    await ensureBranchInventoryAndRecipes("CS1");
+    const [d1, d2, d3] = await prisma.menuItem.findMany({
+      where: { isAvailable: true },
+      take: 3,
+      orderBy: { id: "asc" },
+    });
+    const [t05, t06] = await Promise.all([
+      prisma.diningTable.findUniqueOrThrow({ where: { tableCode: "T05" } }),
+      prisma.diningTable.findUniqueOrThrow({ where: { tableCode: "T06" } }),
+    ]);
+
+    const order = await createOrder({
+      branchCode: "CS1",
+      tableCode: "T05",
+      source: "STAFF_POS",
+      items: [
+        { menuItemId: d1.id, quantity: 1 },
+        { menuItemId: d2.id, quantity: 1 },
+        { menuItemId: d3.id, quantity: 1 },
+      ],
+    });
+    const [item1, item2, item3] = order.items;
+
+    // 1. Staff cancels QUEUED item1 directly
+    const directCancel = await updateSingleOrderItemStatus({
+      itemId: item1.id,
+      nextStatus: "CANCELLED",
+      actorRole: "STAFF",
+      actorName: "PV Lan",
+      cancelReason: "Khách đổi ý trước khi nấu",
+    });
+    expect(directCancel.requiresManagerApproval).toBe(false);
+    expect(directCancel.item.itemStatus).toBe("CANCELLED");
+
+    // 2. Chef starts cooking item2 -> Staff requesting cancel MUST escalate to Manager
+    await updateSingleOrderItemStatus({
+      itemId: item2.id,
+      nextStatus: "COOKING",
+      actorRole: "CHEF",
+      actorName: "Bếp",
+    });
+    const escalated = await updateSingleOrderItemStatus({
+      itemId: item2.id,
+      nextStatus: "CANCELLED",
+      actorRole: "STAFF",
+      actorName: "PV Lan",
+      cancelReason: "Khách muốn đổi món",
+    });
+    expect(escalated.requiresManagerApproval).toBe(true);
+    expect(escalated.item.itemStatus).toBe("COOKING");
+    expect(escalated.item.cancelApprovalStatus).toBe("PENDING_APPROVAL");
+
+    // 3. Manager approves cancel -> item2 becomes CANCELLED & logs WASTE
+    const approved = await reviewDishCancelRequest({
+      itemId: item2.id,
+      decision: "APPROVED",
+      managerName: "QL Hương",
+      note: "Chấp nhận hao hụt",
+    });
+    expect(approved.item.itemStatus).toBe("CANCELLED");
+    expect(approved.item.cancelApprovalStatus).toBe("APPROVED");
+
+    const wasteTx = await prisma.inventoryTransaction.findFirst({
+      where: { branchCode: "CS1", type: "WASTE" },
+    });
+    expect(wasteTx).not.toBeNull();
+
+    // 4. Add a second active dish so we can split T05 -> T06
+    const extra = await prisma.orderItem.create({
+      data: {
+        orderId: order.id,
+        menuItemId: d1.id,
+        itemNameSnapshot: d1.name,
+        unitPriceSnapshot: d1.price,
+        quantity: 1,
+        itemStatus: "QUEUED",
+      },
+    });
+    const split = await staffSplitTableItems({
+      fromTableId: t05.id,
+      toTableId: t06.id,
+      itemIds: [extra.id],
+    });
+    expect(split.sourceOrder.items.some((i) => i.id === item3.id)).toBe(true);
+    expect(split.targetOrder.items.map((i) => i.id)).toEqual([extra.id]);
+    expect(split.targetOrder.tableId).toBe(t06.id);
+  });
+
+  it("handles Cashier Shift open/close reconciliation, QR unconfirmed WAITING_PAYMENT, VAT/deposit checkout, and refund", async () => {
+    const dish = await prisma.menuItem.findFirstOrThrow({ where: { isAvailable: true } });
+    const order = await createOrder({
+      branchCode: "CS1",
+      tableCode: "T04",
+      source: "STAFF_POS",
+      items: [{ menuItemId: dish.id, quantity: 3 }],
+    });
+    const subtotal = dish.price * 3;
+
+    // 1. Open shift
+    const shift = await openCashierShift({
+      branchCode: "CS1",
+      cashierName: "Thu ngân Ngọc",
+      openingCash: 2_000_000,
+    });
+    expect(shift.status).toBe("OPEN");
+
+    // 2. QR payment not yet confirmed -> bill stays OPEN / WAITING_PAYMENT
+    const qrPending = await settleCashierBill({
+      orderId: order.id,
+      paymentMethod: "QR",
+      vatPercent: 8,
+      serviceFeePercent: 5,
+      manualDiscount: 10_000,
+      depositDeducted: 50_000,
+      paymentConfirmed: false,
+      paymentRefNote: "Chờ ngân hàng báo về",
+    });
+    expect(qrPending.settled).toBe(false);
+    expect(qrPending.order.billStatus).toBe("WAITING_PAYMENT");
+    expect(qrPending.order.status).not.toBe("COMPLETED");
+
+    // 3. Settle in CASH with VAT 8% + Fee 5% - Discount 10k - Deposit 50k
+    const settled = await settleCashierBill({
+      orderId: order.id,
+      paymentMethod: "CASH",
+      vatPercent: 8,
+      serviceFeePercent: 5,
+      manualDiscount: 10_000,
+      depositDeducted: 50_000,
+      paymentConfirmed: true,
+    });
+    expect(settled.settled).toBe(true);
+    expect(settled.order.status).toBe("COMPLETED");
+    expect(settled.order.billStatus).toBe("PAID");
+    const expectedNet = Math.max(
+      0,
+      subtotal + Math.round(subtotal * 0.08) + Math.round(subtotal * 0.05) - 60_000
+    );
+    expect(settled.order.totalAmount).toBe(expectedNet);
+
+    // Table moves to CLEANING
+    const t04After = await prisma.diningTable.findUniqueOrThrow({ where: { tableCode: "T04" } });
+    expect(t04After.status).toBe("CLEANING");
+
+    // 4. Close shift & verify cash variance
+    const closed = await closeCashierShift({
+      shiftId: shift.id,
+      actualCash: 2_000_000 + expectedNet - 5_000,
+      closeNote: "Thiếu 5.000đ tiền lẻ",
+    });
+    expect(closed.status).toBe("CLOSED");
+    expect(closed.expectedCash).toBe(2_000_000 + expectedNet);
+    expect(closed.variance).toBe(-5_000);
+
+    // 5. Refund paid bill
+    const refunded = await refundPaidOrder({
+      orderId: order.id,
+      reason: "Hoàn tiền theo yêu cầu quản lý",
+      actorName: "QL Hương",
+    });
+    expect(refunded.billStatus).toBe("REFUNDED");
+  });
+
+  it("supports Inventory import/transfer/purchase-approval and hides inactive test branches from Customer App", async () => {
+    await ensureBranchInventoryAndRecipes("CS1");
+    await ensureBranchInventoryAndRecipes("CS2");
+
+    const beefCs1 = await prisma.ingredient.findUniqueOrThrow({
+      where: { branchCode_name: { branchCode: "CS1", name: "Thịt bò tươi" } },
+    });
+    const beefCs2Before = await prisma.ingredient.findUniqueOrThrow({
+      where: { branchCode_name: { branchCode: "CS2", name: "Thịt bò tươi" } },
+    });
+
+    // Import +5kg at CS1
+    const imp = await recordInventoryAdjustment({
+      branchCode: "CS1",
+      ingredientId: beefCs1.id,
+      type: "IMPORT",
+      qty: 5,
+      actorName: "Kho Nam",
+    });
+    expect(imp.ingredient.stockQty).toBeCloseTo(beefCs1.stockQty + 5, 2);
+
+    // Transfer 3kg CS1 -> CS2
+    await transferInventoryBetweenBranches({
+      fromBranchCode: "CS1",
+      toBranchCode: "CS2",
+      ingredientName: "Thịt bò tươi",
+      qty: 3,
+      actorName: "Kho Nam",
+    });
+    const beefCs2After = await prisma.ingredient.findUniqueOrThrow({
+      where: { id: beefCs2Before.id },
+    });
+    expect(beefCs2After.stockQty).toBeCloseTo(beefCs2Before.stockQty + 3, 2);
+
+    // Purchase request + Manager approval
+    const pr = await createPurchaseRequest({
+      branchCode: "CS1",
+      ingredientName: "Tôm sú & Hải sản",
+      requestedQty: 10,
+      unit: "kg",
+      estimatedCost: 3_100_000,
+      requestedBy: "Kho Nam",
+    });
+    const approvedPr = await reviewPurchaseRequest(pr.id, "APPROVED", "QL Hương", "Nhập sáng mai");
+    expect(approvedPr.status).toBe("APPROVED");
+
+    // Branch in test mode (isActive: false) is hidden from public customer config until enabled!
+    await updateAdminSettings({
+      branches: [
+        ...BRANCHES,
+        {
+          code: "CS6",
+          city: "Cần Thơ",
+          district: "Quận Ninh Kiều",
+          address: "12 Hai Bà Trưng, Ninh Kiều, Cần Thơ",
+          hours: "09:00 – 22:00",
+          note: "Đang chạy thử nội bộ",
+          lat: 10.0342,
+          lng: 105.7875,
+          isActive: false,
+        },
+      ],
+    });
+    const publicBefore = await getPublicSiteConfig();
+    expect(publicBefore.branches.some((b) => b.code === "CS6")).toBe(false);
+
+    // Activate CS6 -> immediately appears on customer map & app
+    await updateAdminSettings({
+      branches: [
+        ...BRANCHES,
+        {
+          code: "CS6",
+          city: "Cần Thơ",
+          district: "Quận Ninh Kiều",
+          address: "12 Hai Bà Trưng, Ninh Kiều, Cần Thơ",
+          hours: "09:00 – 22:00",
+          note: "Chính thức khai trương",
+          lat: 10.0342,
+          lng: 105.7875,
+          isActive: true,
+        },
+      ],
+    });
+    const publicAfter = await getPublicSiteConfig();
+    expect(publicAfter.branches.some((b) => b.code === "CS6")).toBe(true);
+  });
+});

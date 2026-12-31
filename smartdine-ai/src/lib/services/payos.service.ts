@@ -1,0 +1,145 @@
+import crypto from "crypto";
+
+const PAYOS_BASE_URL = "https://api-merchant.payos.vn/v2";
+const payosExpectedAmounts = new Map<number, number>();
+
+export function recordPayosExpectedAmount(orderCode: number, amount: number) {
+  payosExpectedAmounts.set(orderCode, amount);
+}
+
+export function getPayosExpectedAmount(orderCode: number): number | undefined {
+  return payosExpectedAmounts.get(orderCode);
+}
+
+function getPayosCredentials() {
+  const clientId = process.env.PAYOS_CLIENT_ID?.trim() || "";
+  const apiKey = process.env.PAYOS_API_KEY?.trim() || "";
+  const checksumKey = process.env.PAYOS_CHECKSUM_KEY?.trim() || "";
+  return {
+    clientId,
+    apiKey,
+    checksumKey,
+    configured: Boolean(clientId && apiKey && checksumKey),
+  };
+}
+
+function buildSignature(data: Record<string, string | number>, checksumKey: string): string {
+  const sortedKeys = Object.keys(data).sort();
+  const query = sortedKeys.map((k) => `${k}=${data[k]}`).join("&");
+  return crypto.createHmac("sha256", checksumKey).update(query).digest("hex");
+}
+
+export function isPayosConfigured(): boolean {
+  return getPayosCredentials().configured;
+}
+
+export async function createPayosPaymentLink(params: {
+  orderCode: number;
+  amount: number;
+  description: string;
+  returnUrl: string;
+  cancelUrl: string;
+}) {
+  const { clientId, apiKey, checksumKey, configured } = getPayosCredentials();
+  if (!configured) {
+    throw new Error(
+      "Chưa cấu hình payOS (thiếu PAYOS_CLIENT_ID, PAYOS_API_KEY, PAYOS_CHECKSUM_KEY trong .env)."
+    );
+  }
+
+  // payOS description max 25 chars
+  const safeDesc = params.description.slice(0, 25);
+  const signature = buildSignature(
+    {
+      amount: params.amount,
+      cancelUrl: params.cancelUrl,
+      description: safeDesc,
+      orderCode: params.orderCode,
+      returnUrl: params.returnUrl,
+    },
+    checksumKey
+  );
+
+  const res = await fetch(`${PAYOS_BASE_URL}/payment-requests`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-client-id": clientId,
+      "x-api-key": apiKey,
+    },
+    body: JSON.stringify({
+      orderCode: params.orderCode,
+      amount: params.amount,
+      description: safeDesc,
+      cancelUrl: params.cancelUrl,
+      returnUrl: params.returnUrl,
+      signature,
+    }),
+  });
+
+  const json = (await res.json()) as {
+    code?: string;
+    desc?: string;
+    data?: {
+      checkoutUrl: string;
+      qrCode: string;
+      paymentLinkId: string;
+      orderCode: number;
+      amount: number;
+      status: string;
+    };
+  };
+
+  if (!res.ok || json.code !== "00" || !json.data) {
+    throw new Error(json.desc || "Không thể tạo liên kết thanh toán payOS.");
+  }
+
+  return json.data;
+}
+
+export async function getPayosPaymentStatus(orderCode: number) {
+  const { clientId, apiKey, configured } = getPayosCredentials();
+  if (!configured) {
+    throw new Error("Chưa cấu hình payOS.");
+  }
+
+  const res = await fetch(`${PAYOS_BASE_URL}/payment-requests/${orderCode}`, {
+    method: "GET",
+    headers: {
+      "x-client-id": clientId,
+      "x-api-key": apiKey,
+    },
+  });
+
+  const json = (await res.json()) as {
+    code?: string;
+    desc?: string;
+    data?: {
+      id: string;
+      orderCode: number;
+      amount: number;
+      amountPaid: number;
+      status: "PENDING" | "PROCESSING" | "PAID" | "CANCELLED" | "EXPIRED";
+    };
+  };
+
+  if (!res.ok || json.code !== "00" || !json.data) {
+    throw new Error(json.desc || "Không thể kiểm tra trạng thái payOS.");
+  }
+
+  return json.data;
+}
+
+export function verifyPayosWebhookSignature(
+  data: Record<string, string | number | boolean | null | undefined>,
+  signature: string
+): boolean {
+  const { checksumKey, configured } = getPayosCredentials();
+  if (!configured || !signature) return false;
+  const normalized: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(data)) {
+    normalized[k] = v === null || v === undefined ? "" : String(v);
+  }
+  const expected = buildSignature(normalized, checksumKey);
+  return expected === signature;
+}

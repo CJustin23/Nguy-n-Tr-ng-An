@@ -1,0 +1,342 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartDine Admin — Sơ đồ bàn 2D</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-cream': '#FFFBF7',
+        'ops-canvas': '#F8FAFC',
+        'pure-white': '#FFFFFF',
+        'subtle-border': '#E7E5E4',
+        'terracotta': '#EA580C',
+        'terracotta-hover': '#C2410C',
+        'terracotta-tint': '#FFF7ED',
+        'warm-espresso': '#1C1917',
+        'muted-text': '#57534E',
+        'ai-violet': '#6D28D9',
+        'ai-tint': '#F5F3FF',
+        'ai-border': '#DDD6FE',
+        'allergen-red': '#DC2626',
+        'allergen-red-text': '#B91C1C',
+        'allergen-tint': '#FEF2F2',
+        'allergen-border': '#FECACA',
+        'safe-green': '#15803D',
+        'safe-tint': '#F0FDF4',
+        'safe-border': '#BBF7D0',
+        'amber-prep': '#D97706',
+        'amber-text': '#B45309',
+        'amber-tint': '#FFFBEB',
+        'amber-border': '#FDE68A',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'page-x': '16px',
+      },
+      fontFamily: {
+        'brand': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+        'price': ['"Be Vietnam Pro"', 'sans-serif'],
+      },
+      fontSize: {
+        'brand-wordmark': ['24px', { lineHeight: '30px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'price-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-ops-canvas text-warm-espresso font-body antialiased selection:bg-terracotta-tint selection:text-warm-espresso">
+  <div class="min-h-[1024px] w-full max-w-[1440px] mx-auto bg-ops-canvas flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Left Sidebar (240px, #1C1917 Espresso) -->
+    <aside class="w-[240px] shrink-0 bg-warm-espresso text-pure-white flex flex-col justify-between p-lg border-r border-subtle-border">
+      <div class="flex flex-col gap-xl">
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center gap-sm">
+            <span class="w-8 h-8 rounded-md bg-terracotta-hover flex items-center justify-center text-pure-white shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"></path><path d="M7 2v20"></path><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"></path>
+              </svg>
+            </span>
+            <span class="font-brand text-headline-md text-pure-white tracking-tight" data-design-text-token="headline-md">SmartDine Admin</span>
+          </div>
+          <div class="px-md py-xs rounded-full bg-pure-white/10 border border-pure-white/15 inline-flex items-center gap-xs">
+            <span class="w-2 h-2 rounded-full bg-safe-green shrink-0" aria-hidden="true"></span>
+            <span class="font-label text-label-sm text-pure-white truncate" data-design-text-token="label-sm">Quản lý · Nguyễn Trường An</span>
+          </div>
+        </div>
+
+        <nav aria-label="Điều hướng quản trị" class="flex flex-col gap-xs">
+          <a href="../admin-dashboard/AdminDashboard.html" class="flex items-center gap-md min-h-[44px] px-md rounded-md text-pure-white/80 hover:bg-pure-white/10 hover:text-pure-white transition-colors duration-state-change">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect>
+            </svg>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Tổng quan</span>
+          </a>
+
+          <a href="../admin-portal-uc05/AdminPortal.html" class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded-md text-pure-white/80 hover:bg-pure-white/10 hover:text-pure-white transition-colors duration-state-change">
+            <div class="flex items-center gap-md min-w-0">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"></path><line x1="6" x2="18" y1="17" y2="17"></line>
+              </svg>
+              <span class="font-label text-label-md truncate" data-design-text-token="label-md">Đơn gọi món / Bếp</span>
+            </div>
+            <span class="px-sm py-xs rounded-full bg-terracotta-hover text-pure-white font-label text-label-sm tabular-nums shrink-0" data-design-text-token="label-sm">4</span>
+          </a>
+
+          <a href="../admin-reservations/AdminReservations.html" class="flex items-center gap-md min-h-[44px] px-md rounded-md text-pure-white/80 hover:bg-pure-white/10 hover:text-pure-white transition-colors duration-state-change">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect><line x1="16" x2="16" y1="2" y2="6"></line><line x1="8" x2="8" y1="2" y2="6"></line><line x1="3" x2="21" y1="10" y2="10"></line>
+            </svg>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Lịch đặt bàn hôm nay</span>
+          </a>
+
+          <a href="../admin-menu/AdminMenu.html" class="flex items-center gap-md min-h-[44px] px-md rounded-md text-pure-white/80 hover:bg-pure-white/10 hover:text-pure-white transition-colors duration-state-change">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect>
+            </svg>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Quản lý thực đơn</span>
+          </a>
+
+          <a href="#floor-map" aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded-md bg-terracotta-hover text-pure-white">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 3h18v18H3z"></path><path d="M3 9h18"></path><path d="M9 21V9"></path>
+            </svg>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Sơ đồ bàn</span>
+          </a>
+
+          <a href="../admin-ai-logs/AdminAILogs.html" class="flex items-center gap-md min-h-[44px] px-md rounded-md text-pure-white/80 hover:bg-pure-white/10 hover:text-pure-white transition-colors duration-state-change">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path>
+            </svg>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Nhật ký AI Logs</span>
+          </a>
+        </nav>
+      </div>
+
+      <a href="../admin-login/AdminLogin.html" class="flex items-center gap-md min-h-[44px] px-md rounded-md text-pure-white/80 hover:bg-pure-white/10 hover:text-pure-white transition-colors duration-state-change">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" x2="9" y1="12" y2="12"></line>
+        </svg>
+        <span class="font-label text-label-md" data-design-text-token="label-md">Đăng xuất</span>
+      </a>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Header -->
+      <header class="bg-pure-white border-b border-subtle-border px-xl py-md flex flex-col gap-md">
+        <div class="flex items-center justify-between gap-lg">
+          <h1 class="font-headline text-headline-lg text-warm-espresso" data-design-text-token="headline-lg">
+            Sơ đồ bàn trực quan
+          </h1>
+
+          <div class="flex items-center gap-md">
+            <span class="px-md py-sm rounded-full bg-ops-canvas border border-subtle-border font-label text-label-md text-warm-espresso tabular-nums" data-design-text-token="label-md">
+              Khung giờ xem: 19:00–21:00
+            </span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-lg flex-wrap">
+          <div class="flex items-center gap-sm">
+            <button type="button" class="min-h-[36px] px-md rounded-full bg-warm-espresso text-pure-white font-label text-label-md" data-design-text-token="label-md">Tất cả</button>
+            <button type="button" class="min-h-[36px] px-md rounded-full bg-ops-canvas border border-subtle-border text-warm-espresso font-label text-label-md" data-design-text-token="label-md">Trong nhà</button>
+            <button type="button" class="min-h-[36px] px-md rounded-full bg-ops-canvas border border-subtle-border text-warm-espresso font-label text-label-md" data-design-text-token="label-md">Ngoài trời</button>
+            <button type="button" class="min-h-[36px] px-md rounded-full bg-ops-canvas border border-subtle-border text-warm-espresso font-label text-label-md" data-design-text-token="label-md">Phòng VIP</button>
+          </div>
+
+          <div class="flex items-center gap-md">
+            <span class="inline-flex items-center gap-xs font-label text-label-sm text-safe-green" data-design-text-token="label-sm"><span class="w-2.5 h-2.5 rounded-full bg-safe-green"></span>Trống</span>
+            <span class="inline-flex items-center gap-xs font-label text-label-sm text-amber-text" data-design-text-token="label-sm"><span class="w-2.5 h-2.5 rounded-full bg-amber-prep"></span>Đã đặt sắp tới</span>
+            <span class="inline-flex items-center gap-xs font-label text-label-sm text-terracotta-hover" data-design-text-token="label-sm"><span class="w-2.5 h-2.5 rounded-full bg-terracotta"></span>Đang phục vụ</span>
+            <span class="inline-flex items-center gap-xs font-label text-label-sm text-muted-text" data-design-text-token="label-sm"><span class="w-2.5 h-2.5 rounded-full bg-muted-text"></span>Tạm khóa</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 p-xl grid grid-cols-12 gap-lg items-start">
+        <!-- Left 68% (8 cols): 2D Floor Map -->
+        <section class="col-span-8 flex flex-col gap-lg">
+          <!-- Zone 1: Trong nhà -->
+          <div class="rounded-lg bg-pure-white border border-subtle-border p-lg flex flex-col gap-md">
+            <h2 class="font-headline text-headline-md text-warm-espresso" data-design-text-token="headline-md">Trong nhà</h2>
+            <div class="grid grid-cols-2 gap-md">
+              <div class="rounded-lg bg-terracotta-tint border border-terracotta p-md flex flex-col gap-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-title text-title-md text-warm-espresso" data-design-text-token="title-md">Bàn T01 · 2 ghế</span>
+                  <span class="px-sm py-xs rounded-full bg-terracotta-hover text-pure-white font-label text-label-sm" data-design-text-token="label-sm">Đang phục vụ</span>
+                </div>
+                <span class="font-body text-body-sm text-muted-text tabular-nums" data-design-text-token="body-sm">#ORD-012</span>
+              </div>
+
+              <div class="rounded-lg bg-safe-tint border border-safe-border p-md flex flex-col gap-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-title text-title-md text-warm-espresso" data-design-text-token="title-md">Bàn T02 · 4 ghế</span>
+                  <span class="px-sm py-xs rounded-full bg-safe-green text-pure-white font-label text-label-sm" data-design-text-token="label-sm">Trống</span>
+                </div>
+                <span class="font-body text-body-sm text-safe-green" data-design-text-token="body-sm">Sẵn sàng nhận khách</span>
+              </div>
+
+              <!-- Selected T05 -->
+              <div class="rounded-lg bg-amber-tint border-2 border-warm-espresso p-md flex flex-col gap-xs shadow-[0_2px_8px_rgba(28,25,23,0.1)]">
+                <div class="flex items-center justify-between">
+                  <span class="font-title text-title-md text-warm-espresso" data-design-text-token="title-md">Bàn T05 · 4 ghế</span>
+                  <span class="px-sm py-xs rounded-full bg-amber-text text-pure-white font-label text-label-sm" data-design-text-token="label-sm">Đã đặt 19:00</span>
+                </div>
+                <span class="font-body text-body-sm text-warm-espresso" data-design-text-token="body-sm">Nguyễn Trường An</span>
+              </div>
+
+              <div class="rounded-lg bg-safe-tint border border-safe-border p-md flex flex-col gap-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-title text-title-md text-warm-espresso" data-design-text-token="title-md">Bàn T06 · 6 ghế</span>
+                  <span class="px-sm py-xs rounded-full bg-safe-green text-pure-white font-label text-label-sm" data-design-text-token="label-sm">Trống</span>
+                </div>
+                <span class="font-body text-body-sm text-safe-green" data-design-text-token="body-sm">Sẵn sàng nhận khách</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Zone 2: Ngoài trời -->
+          <div class="rounded-lg bg-pure-white border border-subtle-border p-lg flex flex-col gap-md">
+            <h2 class="font-headline text-headline-md text-warm-espresso" data-design-text-token="headline-md">Ngoài trời</h2>
+            <div class="grid grid-cols-2 gap-md">
+              <div class="rounded-lg bg-safe-tint border border-safe-border p-md flex flex-col gap-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-title text-title-md text-warm-espresso" data-design-text-token="title-md">Bàn O01 · 4 ghế</span>
+                  <span class="px-sm py-xs rounded-full bg-safe-green text-pure-white font-label text-label-sm" data-design-text-token="label-sm">Trống</span>
+                </div>
+                <span class="font-body text-body-sm text-safe-green" data-design-text-token="body-sm">Sẵn sàng nhận khách</span>
+              </div>
+
+              <div class="rounded-lg bg-amber-tint border border-amber-border p-md flex flex-col gap-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-title text-title-md text-warm-espresso" data-design-text-token="title-md">Bàn O02 · 4 ghế</span>
+                  <span class="px-sm py-xs rounded-full bg-amber-text text-pure-white font-label text-label-sm" data-design-text-token="label-sm">Đã đặt 19:30</span>
+                </div>
+                <span class="font-body text-body-sm text-warm-espresso" data-design-text-token="body-sm">Lê Thu Hà</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Zone 3: Phòng VIP -->
+          <div class="rounded-lg bg-pure-white border border-subtle-border p-lg flex flex-col gap-md">
+            <h2 class="font-headline text-headline-md text-warm-espresso" data-design-text-token="headline-md">Phòng VIP</h2>
+            <div class="grid grid-cols-2 gap-md">
+              <div class="rounded-lg bg-terracotta-tint border border-terracotta p-md flex flex-col gap-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-title text-title-md text-warm-espresso" data-design-text-token="title-md">Bàn VIP1 · 8 ghế</span>
+                  <span class="px-sm py-xs rounded-full bg-terracotta-hover text-pure-white font-label text-label-sm" data-design-text-token="label-sm">Đang phục vụ</span>
+                </div>
+                <span class="font-body text-body-sm text-muted-text tabular-nums" data-design-text-token="body-sm">#ORD-014</span>
+              </div>
+
+              <div class="rounded-lg bg-safe-tint border border-safe-border p-md flex flex-col gap-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-title text-title-md text-warm-espresso" data-design-text-token="title-md">Bàn VIP2 · 10 ghế</span>
+                  <span class="px-sm py-xs rounded-full bg-safe-green text-pure-white font-label text-label-sm" data-design-text-token="label-sm">Trống</span>
+                </div>
+                <span class="font-body text-body-sm text-safe-green" data-design-text-token="body-sm">Sẵn sàng nhận khách</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right 32% (4 cols): Selected Table Inspector -->
+        <aside class="col-span-4 rounded-lg bg-pure-white border border-subtle-border p-lg shadow-[0_2px_8px_rgba(28,25,23,0.04)] flex flex-col gap-md">
+          <div>
+            <span class="font-label text-label-sm text-amber-text" data-design-text-token="label-sm">Đã đặt (19:00–21:00)</span>
+            <h2 class="font-headline text-headline-md text-warm-espresso mt-xs" data-design-text-token="headline-md">
+              Chi tiết Bàn T05 — 4 ghế · Trong nhà
+            </h2>
+          </div>
+
+          <div class="rounded-md bg-ops-canvas border border-subtle-border p-md flex flex-col gap-xs">
+            <span class="font-body text-body-sm text-muted-text" data-design-text-token="body-sm">Mã đặt bàn</span>
+            <span class="font-title text-title-sm text-warm-espresso tabular-nums" data-design-text-token="title-sm">RES-20261220-8F2A</span>
+            <span class="font-body text-body-sm text-warm-espresso" data-design-text-token="body-sm">Khách: Nguyễn Trường An · 4 khách</span>
+          </div>
+
+          <!-- Allergy Banner -->
+          <div class="rounded-md bg-allergen-tint border border-allergen-border p-md flex items-center gap-sm">
+            <svg class="w-5 h-5 text-allergen-red-text shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path>
+            </svg>
+            <span class="font-label text-label-md text-allergen-red-text" data-design-text-token="label-md">
+              Cảnh báo dị ứng: Đậu phộng, Hải sản
+            </span>
+          </div>
+
+          <!-- QR Code Preview Card -->
+          <div class="rounded-md bg-warm-cream border border-subtle-border p-md flex flex-col items-center gap-sm text-center">
+            <div class="w-28 h-28 rounded-md bg-pure-white border border-subtle-border p-sm flex items-center justify-center">
+              <svg class="w-full h-full text-warm-espresso" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect width="5" height="5" x="3" y="3" rx="1"></rect><rect width="5" height="5" x="16" y="3" rx="1"></rect><rect width="5" height="5" x="3" y="16" rx="1"></rect><path d="M21 16h-3a2 2 0 0 0-2 2v3"></path><path d="M21 21v.01"></path><path d="M12 7v3a2 2 0 0 1-2 2H7"></path><path d="M3 12h.01"></path><path d="M12 3h.01"></path><path d="M12 16v.01"></path><path d="M16 12h1"></path><path d="M21 12v.01"></path><path d="M12 21v-1"></path>
+              </svg>
+            </div>
+            <p class="font-label text-label-sm text-warm-espresso" data-design-text-token="label-sm">
+              Mã QR gọi món tại bàn (?table=T05)
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-sm pt-xs">
+            <button type="button" class="w-full min-h-[44px] px-lg rounded-full bg-safe-green text-pure-white hover:opacity-95 font-label text-label-md" data-design-text-token="label-md">
+              Check-in bàn
+            </button>
+            <button type="button" class="w-full min-h-[44px] px-lg rounded-full bg-pure-white border border-subtle-border text-warm-espresso hover:border-warm-espresso font-label text-label-md" data-design-text-token="label-md">
+              Tải mã QR
+            </button>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+  </div>
+
+
+</body></html>

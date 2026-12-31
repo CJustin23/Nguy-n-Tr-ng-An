@@ -1,0 +1,364 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartDine Web — Thực đơn &amp; Giỏ hàng (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-cream': '#FFFBF7',
+        'ops-canvas': '#F8FAFC',
+        'pure-white': '#FFFFFF',
+        'subtle-border': '#E7E5E4',
+        'terracotta': '#EA580C',
+        'terracotta-hover': '#C2410C',
+        'terracotta-tint': '#FFF7ED',
+        'warm-espresso': '#1C1917',
+        'muted-text': '#57534E',
+        'ai-violet': '#6D28D9',
+        'ai-tint': '#F5F3FF',
+        'ai-border': '#DDD6FE',
+        'allergen-red': '#DC2626',
+        'allergen-red-text': '#B91C1C',
+        'allergen-tint': '#FEF2F2',
+        'allergen-border': '#FECACA',
+        'safe-green': '#15803D',
+        'safe-tint': '#F0FDF4',
+        'safe-border': '#BBF7D0',
+        'amber-prep': '#D97706',
+        'amber-text': '#B45309',
+        'amber-tint': '#FFFBEB',
+        'amber-border': '#FDE68A',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'page-x': '16px',
+      },
+      fontFamily: {
+        'brand': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+        'price': ['"Be Vietnam Pro"', 'sans-serif'],
+      },
+      fontSize: {
+        'brand-wordmark': ['24px', { lineHeight: '30px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'price-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-warm-cream text-warm-espresso font-body antialiased selection:bg-terracotta-tint selection:text-warm-espresso">
+  <div class="min-h-[1024px] w-full max-w-[1440px] mx-auto bg-warm-cream flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Shared Top Navigation Bar (72px sticky white header) -->
+    <header class="sticky top-0 z-30 bg-pure-white border-b border-subtle-border px-xl min-h-[72px] flex items-center justify-between gap-lg">
+      <div class="flex items-center gap-md shrink-0">
+        <a href="#menu" class="font-brand text-brand-wordmark text-warm-espresso tracking-tight" data-design-text-token="brand-wordmark">
+          SmartDine
+        </a>
+        <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-warm-cream border border-subtle-border font-label text-label-sm text-warm-espresso tabular-nums whitespace-nowrap" data-design-text-token="label-sm">
+          <span class="w-2 h-2 rounded-full bg-safe-green shrink-0" aria-hidden="true"></span>
+          Bàn T05 · Mở cửa 09:00–22:00
+        </span>
+      </div>
+
+      <nav aria-label="Điều hướng chính" class="flex items-center gap-xl">
+        <a href="#menu" aria-current="page" class="min-h-[44px] inline-flex items-center border-b-2 border-terracotta text-terracotta-hover font-label text-label-md whitespace-nowrap" data-design-text-token="label-md">
+          Thực đơn
+        </a>
+        <a href="../web-booking-desktop/WebBooking.html" class="min-h-[44px] inline-flex items-center border-b-2 border-transparent text-muted-text hover:text-warm-espresso font-label text-label-md whitespace-nowrap transition-colors duration-state-change" data-design-text-token="label-md">
+          Đặt bàn trực tuyến
+        </a>
+        <a href="../web-ai-desktop/WebAIWorkspace.html" class="min-h-[44px] inline-flex items-center gap-xs border-b-2 border-transparent text-ai-violet hover:opacity-85 font-label text-label-md whitespace-nowrap transition-opacity duration-state-change" data-design-text-token="label-md">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path>
+          </svg>
+          Trợ lý AI
+        </a>
+        <a href="../order-tracking-uc06/OrderTracking.html" class="min-h-[44px] inline-flex items-center border-b-2 border-transparent text-muted-text hover:text-warm-espresso font-label text-label-md whitespace-nowrap transition-colors duration-state-change" data-design-text-token="label-md">
+          Tra cứu đơn
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-sm shrink-0">
+        <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-safe-tint border border-safe-border text-safe-green font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path>
+          </svg>
+          Đang lọc: Đậu phộng, Hải sản
+        </span>
+
+        <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-warm-cream border border-subtle-border font-label text-label-sm text-warm-espresso whitespace-nowrap" data-design-text-token="label-sm">
+          <svg class="w-3.5 h-3.5 text-muted-text shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          Nguyễn Trường An
+        </span>
+
+        <button type="button" aria-label="Giỏ hàng" class="inline-flex items-center gap-xs min-h-[40px] px-md rounded-full bg-warm-espresso text-pure-white font-label text-label-sm shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="8" cy="21" r="1"></circle><circle cx="19" cy="21" r="1"></circle><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>
+          </svg>
+          <span class="px-xs rounded-full bg-terracotta-hover text-pure-white tabular-nums" data-design-text-token="label-sm">2</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 px-xl py-lg flex flex-col gap-lg">
+      <!-- Compact Editorial Hero Strip -->
+      <section class="rounded-lg bg-pure-white border border-subtle-border p-lg shadow-[0_2px_8px_rgba(28,25,23,0.04)] flex items-center justify-between gap-xl">
+        <div class="flex flex-col gap-xs">
+          <h1 class="font-headline text-headline-lg text-warm-espresso" data-design-text-token="headline-lg">
+            Hương vị Việt tinh tế — Gọi món thông minh &amp; an toàn dị ứng
+          </h1>
+          <p class="font-body text-body-sm text-muted-text" data-design-text-token="body-sm">
+            Thực đơn đã tự động loại trừ 100% nguyên liệu dị ứng theo hồ sơ của bạn.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-md shrink-0">
+          <form role="search" onsubmit="return false;" class="flex items-center gap-sm rounded-full bg-warm-cream border border-subtle-border px-md py-xs w-72 focus-within:border-terracotta">
+            <svg class="w-4 h-4 text-muted-text shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
+            </svg>
+            <input type="search" aria-label="Tìm món ăn, nguyên liệu" placeholder="Tìm món ăn, nguyên liệu..." class="w-full border-0 bg-transparent p-0 font-body text-body-sm text-warm-espresso placeholder:text-muted-text focus:ring-0">
+          </form>
+
+          <a href="../web-ai-desktop/WebAIWorkspace.html" class="inline-flex items-center gap-sm min-h-[44px] px-lg rounded-full bg-ai-violet text-pure-white hover:opacity-95 font-label text-label-md whitespace-nowrap transition-opacity duration-state-change" data-design-text-token="label-md">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path>
+            </svg>
+            Mở Trợ lý AI gợi ý &amp; gọi món
+          </a>
+        </div>
+      </section>
+
+      <!-- Allergen Hard-Filter Bar + Category Tabs -->
+      <section class="flex items-center justify-between gap-lg flex-wrap">
+        <div class="flex items-center gap-sm flex-wrap">
+          <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-safe-tint border border-safe-border text-safe-green font-label text-label-sm" data-design-text-token="label-sm">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
+            Đã lọc cứng 100% dị ứng
+          </span>
+
+          <button type="button" class="min-h-[36px] px-md rounded-full bg-allergen-tint border border-allergen-red text-allergen-red-text font-label text-label-sm" data-design-text-token="label-sm">Tránh Đậu phộng</button>
+          <button type="button" class="min-h-[36px] px-md rounded-full bg-allergen-tint border border-allergen-red text-allergen-red-text font-label text-label-sm" data-design-text-token="label-sm">Tránh Hải sản</button>
+          <button type="button" class="min-h-[36px] px-md rounded-full bg-pure-white border border-subtle-border text-warm-espresso font-label text-label-sm" data-design-text-token="label-sm">Không cay</button>
+          <button type="button" class="min-h-[36px] px-md rounded-full bg-pure-white border border-subtle-border text-warm-espresso font-label text-label-sm" data-design-text-token="label-sm">Món chay</button>
+          <button type="button" class="min-h-[36px] px-md rounded-full bg-pure-white border border-subtle-border text-warm-espresso font-label text-label-sm" data-design-text-token="label-sm">Dưới 100k</button>
+        </div>
+
+        <div class="flex items-center gap-lg border-b border-subtle-border">
+          <button type="button" class="min-h-[40px] px-xs border-b-2 border-terracotta text-terracotta-hover font-label text-label-md" data-design-text-token="label-md">Tất cả</button>
+          <button type="button" class="min-h-[40px] px-xs border-b-2 border-transparent text-muted-text hover:text-warm-espresso font-label text-label-md" data-design-text-token="label-md">Khai vị</button>
+          <button type="button" class="min-h-[40px] px-xs border-b-2 border-transparent text-muted-text hover:text-warm-espresso font-label text-label-md" data-design-text-token="label-md">Món chính</button>
+          <button type="button" class="min-h-[40px] px-xs border-b-2 border-transparent text-muted-text hover:text-warm-espresso font-label text-label-md" data-design-text-token="label-md">Đồ uống</button>
+          <button type="button" class="min-h-[40px] px-xs border-b-2 border-transparent text-muted-text hover:text-warm-espresso font-label text-label-md" data-design-text-token="label-md">Tráng miệng</button>
+        </div>
+      </section>
+
+      <!-- Main 2-Column Split: Left 70% (8 cols) / Right 30% (4 cols) -->
+      <section class="grid grid-cols-12 gap-lg items-start">
+        <!-- Left: 3-Column Dish Card Grid -->
+        <div class="col-span-8 grid grid-cols-3 gap-md items-stretch">
+          <!-- Dish 1: Phở bò tái nạm -->
+          <article class="rounded-lg bg-pure-white border border-subtle-border overflow-hidden shadow-[0_2px_8px_rgba(28,25,23,0.04)] flex flex-col justify-between">
+            <div>
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBY-k_1dvyYERcp5R2p1AUHy7Qn-j-Jyv4pHWjrjiq56BMnWgR06QwVaMJiD8Bl-tyNv-0nGrvbFs4kxQ7JNizDSHhRDK1Ns5GHjXQpD4fFwK_V5s5N6tzHkn2Bdl-mokXgL6dv_fnbUHkRAG9MPCNEtrJ-47GxIIDr0VQalY99CJoCjG2XHg8muXTCARIlISYz69BZ-HSTSxFDHZqhy3msXwUlz_mvJdHqt8AKR0gClB5ns3whRBI" alt="Phở bò tái nạm" class="w-full h-40 object-cover">
+              <div class="p-md flex flex-col gap-xs">
+                <h2 class="font-title text-title-md text-warm-espresso" data-design-text-token="title-md">Phở bò tái nạm</h2>
+                <p class="font-body text-body-sm text-muted-text" data-design-text-token="body-sm">Thanh đạm</p>
+                <span class="self-start px-sm py-xs rounded-full bg-safe-tint text-safe-green font-label text-label-sm" data-design-text-token="label-sm">An toàn dị ứng</span>
+              </div>
+            </div>
+            <div class="px-md pb-md flex items-center justify-between">
+              <span class="font-price text-price-md text-warm-espresso tabular-nums" data-design-text-token="price-md">65.000đ</span>
+              <button type="button" aria-label="Thêm Phở bò tái nạm" class="w-10 h-10 rounded-full bg-terracotta-hover text-pure-white inline-flex items-center justify-center">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+              </button>
+            </div>
+          </article>
+
+          <!-- Dish 2: Bún chả Hà Nội -->
+          <article class="rounded-lg bg-pure-white border border-subtle-border overflow-hidden shadow-[0_2px_8px_rgba(28,25,23,0.04)] flex flex-col justify-between">
+            <div>
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDCzq6dl4FtGTUgcdLu6SCLIukm6-qnkKPUCbnMaj0_iBsfUz6bsC_Wr2GNhfW8YaFXBBGcjqItwMVCl24R_vQ2wktKSdDQc-xXkozQUbjzbjvPxGYfzTn3gK9Q_jiSTJ2Dm2Ov8vL4VJJ8Wlar91QIMsjtDoRYsYBUhPyLKInx4v6V0sVVlpziSgksGYp_jo5lCFfYh_JXK0an1cGsTLI1kMfraMb4gCchmTVpmEYbDAs1Z2oWJLg7" alt="Bún chả Hà Nội" class="w-full h-40 object-cover">
+              <div class="p-md flex flex-col gap-xs">
+                <h2 class="font-title text-title-md text-warm-espresso" data-design-text-token="title-md">Bún chả Hà Nội</h2>
+                <p class="font-body text-body-sm text-muted-text" data-design-text-token="body-sm">Đậm đà</p>
+                <span class="self-start px-sm py-xs rounded-full bg-safe-tint text-safe-green font-label text-label-sm" data-design-text-token="label-sm">An toàn</span>
+              </div>
+            </div>
+            <div class="px-md pb-md flex items-center justify-between">
+              <span class="font-price text-price-md text-warm-espresso tabular-nums" data-design-text-token="price-md">60.000đ</span>
+              <div class="inline-flex items-center rounded-full bg-terracotta-tint border border-terracotta p-xs gap-xs">
+                <button type="button" aria-label="Giảm" class="w-7 h-7 rounded-full bg-pure-white text-terracotta-hover inline-flex items-center justify-center"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path></svg></button>
+                <span class="font-label text-label-sm text-warm-espresso tabular-nums px-xs" data-design-text-token="label-sm">2</span>
+                <button type="button" aria-label="Tăng" class="w-7 h-7 rounded-full bg-terracotta-hover text-pure-white inline-flex items-center justify-center"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Dish 3: Salad ức gà áp chảo -->
+          <article class="rounded-lg bg-pure-white border border-subtle-border overflow-hidden shadow-[0_2px_8px_rgba(28,25,23,0.04)] flex flex-col justify-between">
+            <div>
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBStyLbAcxlh6RW9Kd7cydRh8E-RtMLazWVJrAy0V42JsuW3FzRTeLcn_ScPafpcu_bQ-SUetcu-WLvpyVk0YB9CBZwMqKHl2KWUm4VFblOrgSoqDLO0zB6wksDmDoFm5qtPzbBP1pJW49tquc7JfKoTsOvJiWsfWDZVLSoVW1tOy3duY3XVzFeozj-AiRxuFj4bSx5pTX303sSH589eHkm_CO8XKVbugo9fSdV1q1y5F2Ija8" alt="Salad ức gà áp chảo" class="w-full h-40 object-cover">
+              <div class="p-md flex flex-col gap-xs">
+                <h2 class="font-title text-title-md text-warm-espresso" data-design-text-token="title-md">Salad ức gà áp chảo</h2>
+                <p class="font-body text-body-sm text-muted-text" data-design-text-token="body-sm">Ít dầu mỡ</p>
+              </div>
+            </div>
+            <div class="px-md pb-md flex items-center justify-between">
+              <span class="font-price text-price-md text-warm-espresso tabular-nums" data-design-text-token="price-md">85.000đ</span>
+              <button type="button" aria-label="Thêm Salad ức gà" class="w-10 h-10 rounded-full bg-terracotta-hover text-pure-white inline-flex items-center justify-center">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+              </button>
+            </div>
+          </article>
+
+          <!-- Dish 4: Trà đào cam sả -->
+          <article class="rounded-lg bg-pure-white border border-subtle-border overflow-hidden shadow-[0_2px_8px_rgba(28,25,23,0.04)] flex flex-col justify-between">
+            <div>
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAF0g3a5-zpRmhB4PwpLKkEiARdxnV0We6_QeU1blhLAdnzRUM55LONH-T3dH3GesXoXzEhvlyu1qyM7JuzAiQdiE88TBAvGufPnBIBt1P4fXfQ2sC3oswcH8Dvz7vuAeT0UffOtKyykr1N19zqvQ5WtR6voQ_PWCWQk-v6TOdViIyx4bxS0zdoTeIVeR1lf9wGNRK8VO7RnBwNUuMJ3ZTJd1NFKUKIqJs1ewJccnHBoXLQEX6rFZjM" alt="Trà đào cam sả" class="w-full h-40 object-cover">
+              <div class="p-md flex flex-col gap-xs">
+                <h2 class="font-title text-title-md text-warm-espresso" data-design-text-token="title-md">Trà đào cam sả</h2>
+                <p class="font-body text-body-sm text-muted-text" data-design-text-token="body-sm">Ngọt dịu</p>
+              </div>
+            </div>
+            <div class="px-md pb-md flex items-center justify-between">
+              <span class="font-price text-price-md text-warm-espresso tabular-nums" data-design-text-token="price-md">35.000đ</span>
+              <button type="button" aria-label="Thêm Trà đào cam sả" class="w-10 h-10 rounded-full bg-terracotta-hover text-pure-white inline-flex items-center justify-center">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+              </button>
+            </div>
+          </article>
+
+          <!-- Dish 5: Đậu hũ sốt nấm chay -->
+          <article class="rounded-lg bg-pure-white border border-subtle-border overflow-hidden shadow-[0_2px_8px_rgba(28,25,23,0.04)] flex flex-col justify-between">
+            <div>
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCK_2rxDriyWLjJW1JeiC_AGWha5OLk5QpRolvY5SsiAPblOCGn96Tok1gqlXhYDfNzmzNHAKh--N94q9CPk3JI8BXx2PmybcYdxHYnXjsT7spNjbKXFVyR8Et0SYzuXfzZFdkUtOlciODo7kq_62RdyA9p4CVuMvtT6GJQddWer8A4chSUeEc9Q1Lk5VSfXqlLAWgSV0Xhwog1wh0MfoUy8O09JgNScMKIodsCPsBExq_WiT7pmzk" alt="Đậu hũ sốt nấm chay" class="w-full h-40 object-cover">
+              <div class="p-md flex flex-col gap-xs">
+                <h2 class="font-title text-title-md text-warm-espresso" data-design-text-token="title-md">Đậu hũ sốt nấm chay</h2>
+                <p class="font-body text-body-sm text-muted-text" data-design-text-token="body-sm">Chay</p>
+                <span class="self-start px-sm py-xs rounded-full bg-allergen-tint border border-allergen-border text-allergen-red-text font-label text-label-sm" data-design-text-token="label-sm">Đậu nành</span>
+              </div>
+            </div>
+            <div class="px-md pb-md flex items-center justify-between">
+              <span class="font-price text-price-md text-warm-espresso tabular-nums" data-design-text-token="price-md">55.000đ</span>
+              <button type="button" aria-label="Thêm Đậu hũ sốt nấm chay" class="w-10 h-10 rounded-full bg-terracotta-hover text-pure-white inline-flex items-center justify-center">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+              </button>
+            </div>
+          </article>
+
+          <!-- Dish 6: Gỏi cuốn tôm thịt -->
+          <article aria-disabled="true" class="rounded-lg bg-pure-white border border-subtle-border overflow-hidden shadow-[0_2px_8px_rgba(28,25,23,0.03)] flex flex-col justify-between">
+            <div>
+              <div class="relative w-full h-40 bg-warm-cream">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrB4QxARQ5FqtBT9ICOykxLPCBi7rvAFn1AGeH6e-MVLJexsmuhyTtpciEoHT-BDY6b-9SvcwwfY4UXP5bv87cUh8zlRw-JzFiYdGtQKAH3FYQdQvyyeVzf_wlVKmQGal6ZABs-sT6UCxbA3Xd5zjNqy_j5skIg_6IBqDHtsU2nTF5z2WxN79_0lfRTxeeB-9Rt3U3fUfqGrvTKk6gcnLKmIULSkvxegGz-6O8ZQYieUJaHNXeKAVLh7wr9F" alt="Gỏi cuốn tôm thịt" class="w-full h-full object-cover opacity-45">
+                <div class="absolute inset-0 bg-warm-espresso/55 flex items-center justify-center">
+                  <span class="px-md py-xs rounded-full bg-warm-espresso text-pure-white font-label text-label-sm" data-design-text-token="label-sm">Tạm hết</span>
+                </div>
+              </div>
+              <div class="p-md flex flex-col gap-xs">
+                <h2 class="font-title text-title-md text-muted-text" data-design-text-token="title-md">Gỏi cuốn tôm thịt</h2>
+                <div class="flex flex-wrap gap-xs">
+                  <span class="px-sm py-xs rounded-full bg-allergen-tint border border-allergen-border text-allergen-red-text font-label text-label-sm" data-design-text-token="label-sm">Hải sản</span>
+                  <span class="px-sm py-xs rounded-full bg-allergen-tint border border-allergen-border text-allergen-red-text font-label text-label-sm" data-design-text-token="label-sm">Đậu phộng</span>
+                </div>
+              </div>
+            </div>
+            <div class="px-md pb-md flex items-center justify-between">
+              <span class="font-price text-price-md text-muted-text tabular-nums" data-design-text-token="price-md">45.000đ</span>
+              <button type="button" disabled aria-label="Tạm hết" class="w-10 h-10 rounded-full bg-subtle-border text-muted-text inline-flex items-center justify-center cursor-not-allowed">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <!-- Right: Sticky Cart & Quick AI Sidebar Card -->
+        <aside class="col-span-4 sticky top-[96px] rounded-lg bg-pure-white border border-subtle-border p-lg shadow-[0_2px_12px_rgba(28,25,23,0.06)] flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm pb-sm border-b border-subtle-border">
+            <h2 class="font-headline text-headline-md text-warm-espresso" data-design-text-token="headline-md">
+              Giỏ hàng · Bàn T05
+            </h2>
+            <span class="px-sm py-xs rounded-full bg-safe-tint text-safe-green font-label text-label-sm" data-design-text-token="label-sm">An toàn dị ứng</span>
+          </div>
+
+          <div class="rounded-md bg-warm-cream border border-subtle-border p-md flex flex-col gap-xs">
+            <div class="flex items-center justify-between gap-sm">
+              <span class="font-title text-title-sm text-warm-espresso" data-design-text-token="title-sm">2× Bún chả Hà Nội</span>
+              <span class="font-price text-price-md text-warm-espresso tabular-nums" data-design-text-token="price-md">120.000đ</span>
+            </div>
+            <span class="font-body text-body-sm text-muted-text" data-design-text-token="body-sm">Ghi chú: Không rau thơm</span>
+          </div>
+
+          <div class="rounded-md bg-warm-cream border border-subtle-border p-md flex items-center gap-sm">
+            <svg class="w-4 h-4 text-warm-espresso shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"></path>
+            </svg>
+            <span class="font-body text-body-sm text-warm-espresso" data-design-text-token="body-sm">
+              Thanh toán trực tiếp tại quầy (mô phỏng)
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between pt-sm border-t border-subtle-border">
+            <span class="font-title text-title-md text-warm-espresso" data-design-text-token="title-md">Tổng cộng</span>
+            <span class="font-headline text-headline-md text-terracotta-hover tabular-nums" data-design-text-token="headline-md">120.000đ</span>
+          </div>
+
+          <button type="button" class="w-full min-h-[48px] px-lg rounded-full bg-terracotta-hover text-pure-white hover:opacity-95 font-label text-label-md tabular-nums transition-opacity duration-state-change" data-design-text-token="label-md">
+            Gửi đơn xuống bếp · 120.000đ
+          </button>
+        </aside>
+      </section>
+    </main>
+
+  </div>
+
+
+</body></html>
