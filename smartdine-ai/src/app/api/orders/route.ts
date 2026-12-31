@@ -99,10 +99,15 @@ export async function POST(request: NextRequest) {
     const isStaffPos = Boolean(
       session && ["STAFF", "MANAGER", "ADMIN"].includes(session.role)
     );
-    const resolvedUserId =
-      parsed.data.userId ?? (session?.role === "CUSTOMER" ? session.userId : undefined);
+    const resolvedSource = isStaffPos
+      ? parsed.data.source ?? "STAFF_POS"
+      : parsed.data.source === "AI_ORDER"
+        ? "AI_ORDER"
+        : "MANUAL";
+    const resolvedUserId = session?.role === "CUSTOMER" ? session.userId : undefined;
     const order = await createOrder({
       ...parsed.data,
+      source: resolvedSource,
       requireStaffConfirm: !isStaffPos,
       userId: resolvedUserId,
     });

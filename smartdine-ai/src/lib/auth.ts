@@ -84,6 +84,7 @@ export interface SessionPayload {
   email: string;
   role: UserRole;
   fullName: string;
+  branchCode: string;
 }
 
 export const SESSION_COOKIE_NAME = "smartdine_session";
@@ -100,8 +101,10 @@ export class AuthError extends Error {
 }
 
 function getJwtSecret(): Uint8Array {
-  const secret =
-    process.env.JWT_SECRET || "smartdine-dev-secret-change-in-production-32chars";
+  const secret = process.env.JWT_SECRET?.trim();
+  if (!secret) {
+    throw new Error("Thiếu biến môi trường JWT_SECRET.");
+  }
   return new TextEncoder().encode(secret);
 }
 
@@ -130,6 +133,7 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
       email: String(payload.email),
       role: String(payload.role) as UserRole,
       fullName: String(payload.fullName),
+      branchCode: String(payload.branchCode || "CS1"),
     };
   } catch {
     return null;

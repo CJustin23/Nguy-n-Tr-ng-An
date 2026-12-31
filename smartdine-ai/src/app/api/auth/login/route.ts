@@ -26,6 +26,7 @@ export async function POST(request: NextRequest) {
       email: user.email,
       role: user.role,
       fullName: user.fullName,
+      branchCode: (user as { branchCode?: string }).branchCode || "CS1",
     });
 
     const response = NextResponse.json({ user });

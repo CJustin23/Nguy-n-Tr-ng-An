@@ -14,6 +14,7 @@ model User {
   phone               String
   passwordHash        String             @map("password_hash")
   role                String             @default("CUSTOMER") // CUSTOMER | STAFF | ADMIN
+  branchCode          String             @default("CS1") @map("branch_code")
   avatarUrl           String             @default("/images/avatar-an.jpg") @map("avatar_url")
   flavorPreferences   String             @default("[]") @map("flavor_preferences") // JSON string[]
   allergenCodes       String             @default("[]") @map("allergen_codes") // JSON string[]
