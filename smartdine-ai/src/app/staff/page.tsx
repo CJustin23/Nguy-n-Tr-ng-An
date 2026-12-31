@@ -10,7 +10,6 @@ import {
   Check,
   CheckCircle2,
   ChefHat,
-  CreditCard,
   Flame,
   LayoutGrid,
   LogOut,
@@ -19,7 +18,6 @@ import {
   PackageX,
   Phone,
   Plus,
-  QrCode,
   RefreshCw,
   Search,
   Sparkles,
@@ -100,7 +98,6 @@ interface MenuItemRow {
 
 type StaffTab = "TABLES" | "READY" | "RESERVATIONS" | "STOCK";
 type SheetMode = "SUMMARY" | "ORDER" | "TRANSFER" | "SPLIT" | "PAY";
-type PaymentMethod = "CASH" | "CARD" | "QR";
 
 const ITEM_STATUS_VI: Record<string, { label: string; cls: string }> = {
   WAIT_CONFIRM: { label: "Chờ PV xác nhận", cls: "bg-[#EFF6FF] text-[#1D4ED8]" },
@@ -146,7 +143,6 @@ export default function StaffMobileAppPage() {
   const [menuQuery, setMenuQuery] = useState("");
   const [menuCat, setMenuCat] = useState("ALL");
   const [orderAllergenNote, setOrderAllergenNote] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("CASH");
   const [splitItemIds, setSplitItemIds] = useState<number[]>([]);
   const [busyAction, setBusyAction] = useState(false);
   const [stockQuery, setStockQuery] = useState("");
@@ -318,7 +314,6 @@ export default function StaffMobileAppPage() {
     setMenuQuery("");
     setMenuCat("ALL");
     setOrderAllergenNote("");
-    setPaymentMethod("CASH");
   };
 
   const adjustDraft = (item: MenuItemRow, delta: number) => {
@@ -413,32 +408,6 @@ export default function StaffMobileAppPage() {
       );
       setSelectedTableId(toTableId);
       setSheetMode("SUMMARY");
-      await loadAll();
-    } finally {
-      setBusyAction(false);
-    }
-  };
-
-  const handleCheckoutOrder = async (orderId: number, method: PaymentMethod) => {
-    setBusyAction(true);
-    try {
-      const res = await fetch(`/api/admin/orders/${orderId}/status`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          status: "COMPLETED",
-          paymentMethod: method,
-          markTableCleaning: true,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        flash(data.error || "Chỉ chốt thu tiền khi Bếp đã báo xong món.", false);
-        return;
-      }
-      const methodVi = method === "CASH" ? "Tiền mặt" : method === "CARD" ? "Thẻ" : "QR";
-      flash(`Đã thu tiền (${methodVi}) xong — bàn chuyển sang Chờ dọn!`);
-      setSelectedTableId(null);
       await loadAll();
     } finally {
       setBusyAction(false);
@@ -1003,30 +972,6 @@ export default function StaffMobileAppPage() {
                         </li>
                       ))}
                     </ul>
-
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {(
-                        [
-                          { k: "CASH", l: "Tiền mặt", icon: Wallet },
-                          { k: "QR", l: "Chuyển QR", icon: QrCode },
-                          { k: "CARD", l: "Thẻ", icon: CreditCard },
-                        ] as const
-                      ).map((pm) => {
-                        const Icon = pm.icon;
-                        return (
-                          <button
-                            key={pm.k}
-                            type="button"
-                            disabled={busyAction}
-                            onClick={() => handleCheckoutOrder(ord.id, pm.k)}
-                            className="h-10 rounded-xl bg-[#059669] hover:bg-[#047857] text-pure-white text-xs font-extrabold inline-flex items-center justify-center gap-1 active:scale-95"
-                          >
-                            <Icon className="w-3.5 h-3.5" />
-                            <span>{pm.l}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
                   </div>
                 ))
               )}
